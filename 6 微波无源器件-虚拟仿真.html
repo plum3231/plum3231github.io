@@ -1,0 +1,500 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>微波技术 第6章 · 手机竖屏版</title>
+<style>
+  :root{
+    --bg1:#0a1428; --bg2:#0f2544; --panel:rgba(18,42,78,0.72);
+    --panel2:rgba(12,30,58,0.9); --line:rgba(90,170,255,0.25);
+    --blue:#3fa9ff; --cyan:#5fe0ff; --orange:#ffb347; --orange2:#ff8a3d;
+    --red:#ff5a6e; --green:#5fffa8; --txt:#dbe9ff; --muted:#8fb3dd;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+  html,body{width:100%;overflow-x:hidden;}
+  body{
+    font-family:"Microsoft YaHei","Segoe UI",sans-serif;color:var(--txt);
+    background:radial-gradient(600px 400px at 80% -5%,#164a8a55,transparent),
+               radial-gradient(500px 400px at 0% 105%,#0a3a6a55,transparent),
+               linear-gradient(160deg,var(--bg1),var(--bg2));
+    min-height:100vh;
+  }
+  header{text-align:center;padding:14px 10px 8px;border-bottom:1px solid var(--line);}
+  header h1{font-size:17px;letter-spacing:.5px;line-height:1.4;
+    background:linear-gradient(90deg,var(--cyan),var(--blue),var(--orange));
+    -webkit-background-clip:text;background-clip:text;color:transparent;}
+  header p{color:var(--muted);font-size:10.5px;margin-top:4px;}
+  /* 横向滑动标签 */
+  .tabs{display:flex;gap:8px;padding:12px 12px;overflow-x:auto;
+    -webkit-overflow-scrolling:touch;scrollbar-width:none;}
+  .tabs::-webkit-scrollbar{display:none;}
+  .tab{
+    flex:0 0 auto;padding:9px 16px;border:1px solid var(--line);border-radius:24px;
+    background:var(--panel);font-size:13px;color:var(--muted);white-space:nowrap;user-select:none;
+  }
+  .tab.active{
+    background:linear-gradient(90deg,var(--blue),var(--cyan));color:#04182f;
+    font-weight:bold;box-shadow:0 0 14px rgba(63,169,255,0.5);border-color:transparent;
+  }
+  .wrap{padding:0 12px 40px;}
+  .view{display:none;}
+  .view.active{display:block;animation:fade .3s ease;}
+  @keyframes fade{from{opacity:0;}to{opacity:1;}}
+  .card{
+    background:var(--panel);border:1px solid var(--line);border-radius:14px;
+    padding:14px;margin-bottom:14px;box-shadow:0 6px 20px rgba(0,0,0,0.35);
+  }
+  .card h3{font-size:14px;margin-bottom:12px;color:var(--cyan);
+    border-left:3px solid var(--orange);padding-left:9px;}
+  canvas{width:100%;background:linear-gradient(160deg,#071c36,#0a2544);
+    border-radius:12px;border:1px solid var(--line);display:block;}
+  .ctrl{margin-bottom:14px;}
+  .ctrl label{display:flex;justify-content:space-between;font-size:12.5px;margin-bottom:7px;color:var(--muted);}
+  .ctrl label b{color:var(--orange);font-family:monospace;font-size:13px;}
+  input[type=range]{-webkit-appearance:none;width:100%;height:8px;border-radius:8px;
+    background:linear-gradient(90deg,var(--blue),var(--cyan));outline:none;}
+  input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:26px;height:26px;
+    border-radius:50%;background:var(--orange);box-shadow:0 0 10px var(--orange2);border:2px solid #fff5;}
+  input[type=range]::-moz-range-thumb{width:26px;height:26px;border-radius:50%;
+    background:var(--orange);border:2px solid #fff5;}
+  select{width:100%;padding:11px;border-radius:9px;background:var(--panel2);color:var(--txt);
+    border:1px solid var(--line);font-size:13px;}
+  .readout{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-top:12px;}
+  .rd{background:var(--panel2);border:1px solid var(--line);border-radius:9px;padding:9px;text-align:center;}
+  .rd span{display:block;font-size:10.5px;color:var(--muted);}
+  .rd b{font-size:17px;color:var(--green);font-family:monospace;}
+  .info{background:rgba(255,179,71,0.08);border:1px solid rgba(255,179,71,0.35);
+    border-radius:10px;padding:10px 12px;font-size:11.5px;line-height:1.7;color:#ffe3bb;margin-top:12px;}
+  .info b{color:var(--orange);}
+  .app{background:linear-gradient(90deg,rgba(63,169,255,0.1),transparent);
+    border-left:3px solid var(--blue);border-radius:8px;padding:9px 12px;font-size:11.5px;
+    line-height:1.7;margin-top:10px;color:#cfe6ff;}
+  .app b{color:var(--cyan);}
+  .task{margin-top:10px;font-size:11.5px;color:#ffd9b0;}
+  .task ol{margin-left:16px;line-height:1.8;}
+  footer{text-align:center;color:var(--muted);font-size:10.5px;padding:16px 12px;border-top:1px solid var(--line);}
+</style>
+</head>
+<body>
+<header>
+  <h1>微波技术 · 第6章<br>微波无源器件虚拟仿真</h1>
+  <p>手机竖屏版 · 拖动滑块实时观察 · 配套《微波技术与天线》第5版</p>
+</header>
+
+<div class="tabs">
+  <div class="tab active" data-v="v1">① 阻抗变换器</div>
+  <div class="tab" data-v="v2">② 定向耦合器</div>
+  <div class="tab" data-v="v3">③ 谐振腔Q值</div>
+  <div class="tab" data-v="v4">④ 铁氧体环行器</div>
+</div>
+
+<div class="wrap">
+
+<!-- ===== 模块1 ===== -->
+<div class="view active" id="v1">
+  <div class="card">
+    <h3>可视化：阶梯结构 & 反射频响</h3>
+    <canvas id="cv1" height="360"></canvas>
+    <div class="readout">
+      <div class="rd"><span>驻波比 VSWR</span><b id="o_vswr">1.00</b></div>
+      <div class="rd"><span>反射系数 |Γ|</span><b id="o_gam">0.00</b></div>
+      <div class="rd"><span>回波损耗 RL</span><b id="o_rl">∞ dB</b></div>
+      <div class="rd"><span>-20dB 带宽</span><b id="o_bw">—</b></div>
+    </div>
+  </div>
+  <div class="card">
+    <h3>参数调节</h3>
+    <div class="ctrl"><label>源阻抗 Z₀ (Ω) <b id="l_z0">50</b></label>
+      <input type="range" id="z0" min="20" max="100" value="50"></div>
+    <div class="ctrl"><label>负载阻抗 ZL (Ω) <b id="l_zl">100</b></label>
+      <input type="range" id="zl" min="10" max="300" value="100"></div>
+    <div class="ctrl"><label>变换节数 N <b id="l_n">1</b></label>
+      <input type="range" id="nsec" min="1" max="4" value="1"></div>
+    <div class="ctrl"><label>工作频率 f (GHz) <b id="l_f">3.0</b></label>
+      <input type="range" id="freq" min="1" max="6" step="0.05" value="3.0"></div>
+    <div class="ctrl"><label>中心频率 f₀ (GHz) <b id="l_f0">3.0</b></label>
+      <input type="range" id="f0" min="1" max="6" step="0.05" value="3.0"></div>
+    <div class="info"><b>原理：</b>每节λ/4线阻抗按几何级数取值，实现宽带匹配。节数越多带宽越宽；f=f₀时理论上|Γ|=0。</div>
+    <div class="app"><b>应用：</b>手机射频前端天线口(50Ω)与功放阻抗不匹配会反射发热，用多节变换器过渡匹配。</div>
+    <div class="task"><b>试错任务：</b><ol><li>N从1增到4看带宽变化</li><li>f偏离f₀看|Γ|变大</li></ol></div>
+  </div>
+</div>
+
+<!-- ===== 模块2 ===== -->
+<div class="view" id="v2">
+  <div class="card">
+    <h3>可视化：四端口能量流动</h3>
+    <canvas id="cv2" height="360"></canvas>
+    <div class="readout">
+      <div class="rd"><span>直通口②</span><b id="o_p2">—</b></div>
+      <div class="rd"><span>耦合口③</span><b id="o_p3">—</b></div>
+      <div class="rd"><span>隔离口④</span><b id="o_p4">—</b></div>
+      <div class="rd"><span>方向性 D</span><b id="o_dir">—</b></div>
+    </div>
+  </div>
+  <div class="card">
+    <h3>参数调节</h3>
+    <div class="ctrl"><label>器件类型</label>
+      <select id="dc_type">
+        <option value="branch">分支线定向耦合器(90°)</option>
+        <option value="wilk">威尔金森功分器</option>
+        <option value="ring">环形电桥(180°)</option>
+      </select></div>
+    <div class="ctrl"><label>耦合度 C (dB) <b id="l_c">3.0</b></label>
+      <input type="range" id="cdb" min="3" max="20" step="0.5" value="3.0"></div>
+    <div class="ctrl"><label>输入功率 (dBm) <b id="l_pin">20</b></label>
+      <input type="range" id="pin" min="0" max="40" value="20"></div>
+    <div class="ctrl"><label>隔离度 (dB) <b id="l_iso">30</b></label>
+      <input type="range" id="iso" min="10" max="45" value="30"></div>
+    <div class="info"><b>原理：</b>输入①分配到直通②与耦合③，④端口隔离。耦合度决定分配比例，3dB=均分。</div>
+    <div class="app"><b>应用：</b>基站抽头做功率检测；Wi-Fi多天线合成、雷达收发共用都靠它。</div>
+    <div class="task"><b>试错任务：</b>切换三种器件看能量流向；耦合度调到3dB看是否均分。</div>
+  </div>
+</div>
+
+<!-- ===== 模块3 ===== -->
+<div class="view" id="v3">
+  <div class="card">
+    <h3>可视化：谐振腔 & 频响曲线</h3>
+    <canvas id="cv3" height="380"></canvas>
+    <div class="readout">
+      <div class="rd"><span>谐振频率 f₀</span><b id="o_f0">—</b></div>
+      <div class="rd"><span>品质因数 Q</span><b id="o_q">—</b></div>
+      <div class="rd"><span>3dB带宽 Δf</span><b id="o_df">—</b></div>
+      <div class="rd"><span>模式</span><b id="o_mode">TE₁₀₁</b></div>
+    </div>
+  </div>
+  <div class="card">
+    <h3>参数调节</h3>
+    <div class="ctrl"><label>腔长 a (mm) <b id="l_a">40</b></label>
+      <input type="range" id="cav_a" min="20" max="80" value="40"></div>
+    <div class="ctrl"><label>腔宽 b (mm) <b id="l_b">20</b></label>
+      <input type="range" id="cav_b" min="10" max="60" value="20"></div>
+    <div class="ctrl"><label>腔高 d (mm) <b id="l_d">50</b></label>
+      <input type="range" id="cav_d" min="20" max="100" value="50"></div>
+    <div class="ctrl"><label>导体损耗因子 <b id="l_loss">1.0</b></label>
+      <input type="range" id="cav_loss" min="0.2" max="3" step="0.1" value="1.0"></div>
+    <div class="info"><b>原理：</b>f₀=(c/2)·√((1/a)²+(1/d)²)。Q反映储能/损耗比，Q越高曲线越尖、选择性越强。</div>
+    <div class="app"><b>应用：</b>微波炉磁控管、卫星滤波器、原子钟都靠高Q谐振腔"选台"。</div>
+    <div class="task"><b>试错任务：</b>加大尺寸看f₀下降；降低损耗看Q升高、峰变尖。</div>
+  </div>
+</div>
+
+<!-- ===== 模块4 ===== -->
+<div class="view" id="v4">
+  <div class="card">
+    <h3>可视化：单向能量环行</h3>
+    <canvas id="cv4" height="380"></canvas>
+    <div class="readout">
+      <div class="rd"><span>正向插损 IL</span><b id="o_il">—</b></div>
+      <div class="rd"><span>反向隔离</span><b id="o_fiso">—</b></div>
+      <div class="rd"><span>回波损耗</span><b id="o_frl">—</b></div>
+      <div class="rd"><span>工作状态</span><b id="o_stat">—</b></div>
+    </div>
+  </div>
+  <div class="card">
+    <h3>参数调节</h3>
+    <div class="ctrl"><label>偏置磁场 H₀ <b id="l_h">1.0</b></label>
+      <input type="range" id="fer_h" min="0" max="2" step="0.05" value="1.0"></div>
+    <div class="ctrl"><label>信号频率 (GHz) <b id="l_ff">10</b></label>
+      <input type="range" id="fer_f" min="4" max="18" step="0.1" value="10"></div>
+    <div class="ctrl"><label>输入端口</label>
+      <select id="fer_port">
+        <option value="1">端口 ① 输入</option>
+        <option value="2">端口 ② 输入</option>
+        <option value="3">端口 ③ 输入</option>
+      </select></div>
+    <div class="ctrl"><label>旋转方向</label>
+      <select id="fer_dir">
+        <option value="1">顺时针(正向偏置)</option>
+        <option value="-1">逆时针(反向偏置)</option>
+      </select></div>
+    <div class="info"><b>原理：</b>铁氧体在磁场下呈旋磁各向异性，能量单向环行①→②→③→①，反向高隔离。磁场偏离则性能恶化。</div>
+    <div class="app"><b>应用：</b>雷达/基站收发双工——发射从①进②出天线，回波从②进③到接收机，保护接收前端。</div>
+    <div class="task"><b>试错任务：</b>磁场调到0看隔离失效；切换输入端口验证单向性。</div>
+  </div>
+</div>
+
+<footer>微波技术虚拟仿真 · 手机竖屏版 · 模型经工程简化仅供教学演示</footer>
+</div>
+
+<script>
+function $(id){return document.getElementById(id);}
+const tabs=document.querySelectorAll('.tab');
+tabs.forEach(t=>t.onclick=()=>{
+  tabs.forEach(x=>x.classList.remove('active'));
+  document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
+  t.classList.add('active');$(t.dataset.v).classList.add('active');
+  window.scrollTo(0,0);
+  const fn=window['__redraw_'+t.dataset.v];
+  if(fn) setTimeout(fn,40);
+});
+function setupCanvas(cv){
+  const dpr=window.devicePixelRatio||1;
+  const w=cv.clientWidth||340;const h=parseInt(cv.getAttribute('height'));
+  cv.width=w*dpr;cv.height=h*dpr;
+  const ctx=cv.getContext('2d');ctx.setTransform(dpr,0,0,dpr,0,0);
+  return {ctx,w,h};
+}
+
+/* ===== 模块1 阻抗变换器 ===== */
+(function(){
+  const cv=$('cv1');let ctx,W,H;
+  function resize(){const s=setupCanvas(cv);ctx=s.ctx;W=s.w;H=s.h;}
+  window.__redraw_v1=function(){resize();draw();};
+  resize();window.addEventListener('resize',()=>{resize();draw();});
+  ['z0','zl','nsec','freq','f0'].forEach(id=>$(id).oninput=draw);
+
+  function reflAt(f){
+    const Z0=+$('z0').value, ZL=+$('zl').value, N=+$('nsec').value, f0=+$('f0').value;
+    const Zs=[];for(let k=1;k<=N;k++)Zs.push(Z0*Math.pow(ZL/Z0,k/(N+1)));
+    const theta=Math.PI/2*(f/f0);let Zin={re:ZL,im:0};
+    for(let k=N-1;k>=0;k--){
+      const Zc=Zs[k],t=Math.tan(theta);
+      const num={re:Zin.re,im:Zin.im+Zc*t};
+      const den={re:Zc-Zin.im*t,im:Zin.re*t};
+      const dd=den.re*den.re+den.im*den.im;
+      const q={re:(num.re*den.re+num.im*den.im)/dd,im:(num.im*den.re-num.re*den.im)/dd};
+      Zin={re:Zc*q.re,im:Zc*q.im};
+    }
+    const nr=Zin.re-Z0,ni=Zin.im,dr=Zin.re+Z0,di=Zin.im,dd=dr*dr+di*di;
+    const gr=(nr*dr+ni*di)/dd,gi=(ni*dr-nr*di)/dd;
+    return Math.sqrt(gr*gr+gi*gi);
+  }
+  function draw(){
+    const Z0=+$('z0').value,ZL=+$('zl').value,N=+$('nsec').value,f=+$('freq').value,f0=+$('f0').value;
+    $('l_z0').textContent=Z0;$('l_zl').textContent=ZL;$('l_n').textContent=N;
+    $('l_f').textContent=f.toFixed(2);$('l_f0').textContent=f0.toFixed(2);
+    ctx.clearRect(0,0,W,H);
+    const midY=70,x0=30,x1=W-30,len=x1-x0,segW=len/(N+2);
+    const Zs=[Z0];for(let k=1;k<=N;k++)Zs.push(Z0*Math.pow(ZL/Z0,k/(N+1)));Zs.push(ZL);
+    const maxZ=Math.max(...Zs);
+    for(let i=0;i<Zs.length;i++){
+      const bh=14+(Zs[i]/maxZ)*48,xx=x0+i*segW;
+      const grad=ctx.createLinearGradient(0,midY-bh,0,midY+bh);
+      let col=i===0?['#3fa9ff','#1a5fa0']:i===Zs.length-1?['#ff8a3d','#b5551a']:['#5fe0ff','#2c88c0'];
+      grad.addColorStop(0,col[0]);grad.addColorStop(1,col[1]);
+      ctx.fillStyle=grad;ctx.fillRect(xx,midY-bh,segW-2,bh*2);
+      ctx.fillStyle='#dff';ctx.font='9px monospace';ctx.textAlign='center';
+      ctx.fillText(Zs[i].toFixed(0), xx+segW/2, midY+bh+11);
+    }
+    const t=Date.now()/400;
+    ctx.strokeStyle='rgba(95,224,255,0.7)';ctx.lineWidth=2;ctx.beginPath();
+    for(let x=x0;x<x0+segW;x+=2){const y=midY+Math.sin((x-x0)*0.2-t)*10;
+      if(x===x0)ctx.moveTo(x,y);else ctx.lineTo(x,y);}ctx.stroke();
+
+    const gy0=150,gy1=H-26,gh=gy1-gy0,gx0=36,gx1=W-16,gw=gx1-gx0;
+    ctx.strokeStyle='rgba(90,170,255,0.25)';ctx.lineWidth=1;
+    for(let i=0;i<=4;i++){const y=gy0+gh*i/4;ctx.beginPath();ctx.moveTo(gx0,y);ctx.lineTo(gx1,y);ctx.stroke();}
+    ctx.fillStyle='#8fb3dd';ctx.font='9px sans-serif';ctx.textAlign='right';
+    ctx.fillText('|Γ|=1',gx0-3,gy0+4);ctx.fillText('0',gx0-3,gy1);
+    ctx.textAlign='center';ctx.fillText('f (GHz) →',(gx0+gx1)/2,H-6);
+    const fmin=1,fmax=6;let bwLo=null,bwHi=null;
+    ctx.strokeStyle='#ff8a3d';ctx.lineWidth=2.5;ctx.beginPath();
+    for(let i=0;i<=180;i++){const ff=fmin+(fmax-fmin)*i/180,g=reflAt(ff);
+      const x=gx0+gw*i/180,y=gy1-gh*Math.min(g,1);
+      if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);
+      const rl=g>0?-20*Math.log10(g):99;if(rl>=20){if(bwLo===null)bwLo=ff;bwHi=ff;}}ctx.stroke();
+    const y20=gy1-gh*0.1;
+    ctx.strokeStyle='rgba(95,255,168,0.5)';ctx.setLineDash([4,3]);ctx.beginPath();
+    ctx.moveTo(gx0,y20);ctx.lineTo(gx1,y20);ctx.stroke();ctx.setLineDash([]);
+    ctx.fillStyle='#5fffa8';ctx.textAlign='left';ctx.fillText('-20dB',gx0+3,y20-3);
+    const cx=gx0+gw*(f-fmin)/(fmax-fmin),cg=reflAt(f);
+    ctx.strokeStyle='#5fe0ff';ctx.beginPath();ctx.moveTo(cx,gy0);ctx.lineTo(cx,gy1);ctx.stroke();
+    ctx.fillStyle='#5fe0ff';ctx.beginPath();ctx.arc(cx,gy1-gh*Math.min(cg,1),5,0,7);ctx.fill();
+
+    const g=reflAt(f),vswr=g>=1?99:(1+g)/(1-g),rl=g>1e-6?-20*Math.log10(g):999;
+    $('o_gam').textContent=g.toFixed(3);
+    $('o_vswr').textContent=vswr>=99?'∞':vswr.toFixed(2);
+    $('o_rl').textContent=rl>=900?'∞ dB':rl.toFixed(1)+' dB';
+    $('o_bw').textContent=(bwLo&&bwHi&&bwHi>bwLo)?((bwHi-bwLo).toFixed(2)+' GHz'):'—';
+  }
+  draw();setInterval(()=>{if($('v1').classList.contains('active'))draw();},50);
+})();
+
+/* ===== 模块2 定向耦合器 ===== */
+(function(){
+  const cv=$('cv2');let ctx,W,H;
+  function resize(){const s=setupCanvas(cv);ctx=s.ctx;W=s.w;H=s.h;}
+  window.__redraw_v2=function(){resize();update();};
+  resize();window.addEventListener('resize',()=>{resize();});
+  ['dc_type','cdb','pin','iso'].forEach(id=>$(id).oninput=update);
+  let particles=[];
+  function update(){
+    $('l_c').textContent=(+$('cdb').value).toFixed(1);
+    $('l_pin').textContent=$('pin').value;$('l_iso').textContent=$('iso').value;
+    const C=+$('cdb').value,Pin=+$('pin').value,Iso=+$('iso').value;
+    const coupFrac=Math.pow(10,-C/10),throughFrac=1-coupFrac-0.02,isoFrac=Math.pow(10,-Iso/10);
+    $('o_p2').textContent=(Pin+10*Math.log10(Math.max(throughFrac,1e-4))).toFixed(1)+' dBm';
+    $('o_p3').textContent=(Pin-C).toFixed(1)+' dBm';
+    $('o_p4').textContent=(Pin-Iso).toFixed(1)+' dBm';
+    $('o_dir').textContent=(Iso-C).toFixed(1)+' dB';
+    return {coupFrac,throughFrac,isoFrac};
+  }
+  function ports(){const m=48;return{
+    1:{x:m,y:H*0.33,lab:'①入'},2:{x:W-m,y:H*0.33,lab:'②直通'},
+    3:{x:W-m,y:H*0.67,lab:'③耦合'},4:{x:m,y:H*0.67,lab:'④隔离'}};}
+  function anim(){
+    if(!$('v2').classList.contains('active')){requestAnimationFrame(anim);return;}
+    if(!W||W<10)resize();
+    const st=update(),type=$('dc_type').value,P=ports();
+    ctx.clearRect(0,0,W,H);
+    ctx.strokeStyle='rgba(95,224,255,0.6)';ctx.lineWidth=2.5;ctx.fillStyle='rgba(63,169,255,0.08)';
+    const bx=P[1].x,by=P[1].y,bw=P[2].x-P[1].x,bh=P[3].y-P[1].y;
+    ctx.beginPath();ctx.roundRect(bx,by,bw,bh,14);ctx.fill();ctx.stroke();
+    ctx.strokeStyle='rgba(255,179,71,0.5)';ctx.lineWidth=2;
+    if(type==='branch'){ctx.beginPath();ctx.moveTo(bx+bw*0.33,by);ctx.lineTo(bx+bw*0.33,by+bh);
+      ctx.moveTo(bx+bw*0.66,by);ctx.lineTo(bx+bw*0.66,by+bh);ctx.stroke();}
+    else if(type==='ring'){ctx.beginPath();ctx.ellipse(bx+bw/2,by+bh/2,bw*0.3,bh*0.34,0,0,7);ctx.stroke();}
+    else{ctx.beginPath();ctx.moveTo(bx+bw*0.3,by+bh/2);ctx.lineTo(bx+bw*0.6,by+8);
+      ctx.moveTo(bx+bw*0.3,by+bh/2);ctx.lineTo(bx+bw*0.6,by+bh-8);ctx.stroke();
+      ctx.fillStyle='#ff8a3d';ctx.font='10px sans-serif';ctx.textAlign='center';
+      ctx.fillText('R',bx+bw*0.62,by+bh/2+4);}
+    for(const k in P){const p=P[k];
+      ctx.fillStyle=k==='1'?'#5fe0ff':k==='4'?'#ff5a6e':'#5fffa8';
+      ctx.beginPath();ctx.arc(p.x,p.y,7,0,7);ctx.fill();
+      ctx.fillStyle='#dbe9ff';ctx.font='11px sans-serif';ctx.textAlign=(p.x<W/2)?'right':'left';
+      ctx.fillText(p.lab,p.x+(p.x<W/2?-11:11),p.y+4);}
+    if(Math.random()<0.4)particles.push({t:0});
+    particles.forEach(pt=>pt.t+=0.014);particles=particles.filter(pt=>pt.t<1);
+    const paths=[{from:1,to:2,frac:st.throughFrac,col:'95,255,168'},
+      {from:1,to:3,frac:st.coupFrac,col:'255,179,71'},
+      {from:1,to:4,frac:st.isoFrac,col:'255,90,110'}];
+    particles.forEach(pt=>paths.forEach(pa=>{
+      const a=P[pa.from],b=P[pa.to],x=a.x+(b.x-a.x)*pt.t,y=a.y+(b.y-a.y)*pt.t;
+      const alpha=(1-Math.abs(pt.t-0.5)*1.5)*Math.min(pa.frac*3,1);
+      if(alpha>0.02){ctx.fillStyle='rgba('+pa.col+','+alpha+')';
+        ctx.beginPath();ctx.arc(x,y,2+pa.frac*7,0,7);ctx.fill();}}));
+    ctx.font='10px sans-serif';ctx.textAlign='left';
+    ctx.fillStyle='#5fffa8';ctx.fillText('● 直通',14,H-34);
+    ctx.fillStyle='#ffb347';ctx.fillText('● 耦合',14,H-20);
+    ctx.fillStyle='#ff5a6e';ctx.fillText('● 泄漏',14,H-6);
+    requestAnimationFrame(anim);
+  }
+  update();anim();
+})();
+
+/* ===== 模块3 谐振腔 ===== */
+(function(){
+  const cv=$('cv3');let ctx,W,H;
+  function resize(){const s=setupCanvas(cv);ctx=s.ctx;W=s.w;H=s.h;}
+  window.__redraw_v3=function(){resize();draw();};
+  resize();window.addEventListener('resize',()=>{resize();draw();});
+  ['cav_a','cav_b','cav_d','cav_loss'].forEach(id=>$(id).oninput=draw);
+  function calc(){
+    const a=+$('cav_a').value/1000,b=+$('cav_b').value/1000,d=+$('cav_d').value/1000,loss=+$('cav_loss').value;
+    const f0=(3e8/2)*Math.sqrt(1/(a*a)+1/(d*d));
+    let Q=8000*(a*b*d/(2*(a*b+b*d+a*d)))/a/loss;Q=Math.max(500,Q);
+    return {f0,Q,a,b,d};
+  }
+  function draw(){
+    const r=calc();
+    $('l_a').textContent=$('cav_a').value;$('l_b').textContent=$('cav_b').value;
+    $('l_d').textContent=$('cav_d').value;$('l_loss').textContent=(+$('cav_loss').value).toFixed(1);
+    const f0G=r.f0/1e9,df=r.f0/r.Q/1e9;
+    $('o_f0').textContent=f0G.toFixed(2)+' GHz';$('o_q').textContent=Math.round(r.Q);
+    $('o_df').textContent=df.toFixed(3)+' GHz';
+    ctx.clearRect(0,0,W,H);
+    // 腔体（上半部）
+    const cx=W/2-55,cy=30,aw=r.a*1000*1.1,bh=r.b*1000*1.1,dp=r.d*1000*1.1*0.5;
+    ctx.strokeStyle='#5fe0ff';ctx.lineWidth=2;ctx.fillStyle='rgba(63,169,255,0.12)';
+    ctx.beginPath();ctx.rect(cx,cy,aw,bh);ctx.fill();ctx.stroke();
+    const ox=dp*0.6,oy=-dp*0.5;
+    ctx.strokeStyle='rgba(95,224,255,0.5)';
+    ctx.beginPath();ctx.rect(cx+ox,cy+oy,aw,bh);ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(cx,cy);ctx.lineTo(cx+ox,cy+oy);ctx.moveTo(cx+aw,cy);ctx.lineTo(cx+aw+ox,cy+oy);
+    ctx.moveTo(cx,cy+bh);ctx.lineTo(cx+ox,cy+bh+oy);ctx.moveTo(cx+aw,cy+bh);ctx.lineTo(cx+aw+ox,cy+bh+oy);ctx.stroke();
+    const t=Date.now()/500;
+    for(let i=1;i<=6;i++){const xx=cx+aw*i/7,amp=Math.sin(Math.PI*i/7)*bh*0.4*Math.abs(Math.cos(t));
+      ctx.strokeStyle='rgba(255,179,71,'+(0.3+0.4*Math.abs(Math.cos(t)))+')';ctx.lineWidth=1.5;
+      ctx.beginPath();ctx.moveTo(xx,cy+bh/2-amp);ctx.lineTo(xx,cy+bh/2+amp);ctx.stroke();}
+    ctx.fillStyle='#8fb3dd';ctx.font='10px sans-serif';ctx.textAlign='center';
+    ctx.fillText('TE₁₀₁ 电场驻波',cx+aw/2,cy+bh+22);
+    // 频响曲线（下半部）
+    const gx0=36,gx1=W-16,gy0=H*0.5,gy1=H-28,gw=gx1-gx0,gh=gy1-gy0;
+    ctx.strokeStyle='rgba(90,170,255,0.25)';ctx.lineWidth=1;ctx.strokeRect(gx0,gy0,gw,gh);
+    ctx.fillStyle='#8fb3dd';ctx.font='10px sans-serif';ctx.textAlign='center';
+    ctx.fillText('谐振曲线 (频响)',(gx0+gx1)/2,gy0-6);ctx.fillText('f →',(gx0+gx1)/2,H-8);
+    const span=f0G*0.15;
+    ctx.strokeStyle='#ffb347';ctx.lineWidth=2.5;ctx.beginPath();
+    for(let i=0;i<=180;i++){const ff=f0G-span+2*span*i/180,x=(ff-f0G)/(df/2),amp=1/Math.sqrt(1+x*x);
+      const px=gx0+gw*i/180,py=gy1-gh*amp;if(i===0)ctx.moveTo(px,py);else ctx.lineTo(px,py);}ctx.stroke();
+    const y3=gy1-gh*0.707;
+    ctx.strokeStyle='rgba(95,255,168,0.5)';ctx.setLineDash([4,3]);
+    ctx.beginPath();ctx.moveTo(gx0,y3);ctx.lineTo(gx1,y3);ctx.stroke();ctx.setLineDash([]);
+    ctx.fillStyle='#5fffa8';ctx.textAlign='left';ctx.fillText('-3dB',gx0+3,y3-3);
+    ctx.fillStyle='#5fe0ff';ctx.textAlign='center';ctx.fillText('f₀',gx0+gw/2,gy1+12);
+    ctx.fillStyle='#5fffa8';ctx.font='bold 12px sans-serif';ctx.textAlign='left';
+    ctx.fillText('Q = '+Math.round(r.Q),gx0+8,gy0+18);
+    ctx.fillStyle='#ffb347';ctx.fillText(r.Q>3000?'高Q:选择性强':'低Q:选择性弱',gx0+8,gy0+34);
+  }
+  draw();setInterval(()=>{if($('v3').classList.contains('active'))draw();},50);
+})();
+
+/* ===== 模块4 环行器 ===== */
+(function(){
+  const cv=$('cv4');let ctx,W,H;
+  function resize(){const s=setupCanvas(cv);ctx=s.ctx;W=s.w;H=s.h;}
+  window.__redraw_v4=function(){resize();update();};
+  resize();window.addEventListener('resize',()=>{resize();});
+  ['fer_h','fer_f','fer_port','fer_dir'].forEach(id=>$(id).oninput=update);
+  let ang=0;
+  function update(){
+    $('l_h').textContent=(+$('fer_h').value).toFixed(2);
+    $('l_ff').textContent=(+$('fer_f').value).toFixed(1);
+    const h=+$('fer_h').value,dev=Math.abs(h-1.0);
+    $('o_il').textContent=(0.3+dev*2.5).toFixed(2)+' dB';
+    $('o_fiso').textContent=Math.max(2,(30-dev*40)).toFixed(1)+' dB';
+    $('o_frl').textContent=Math.max(3,(22-dev*30)).toFixed(1)+' dB';
+    $('o_stat').textContent=dev<0.1?'✓ 理想环行':dev<0.4?'△ 性能下降':'✗ 环行失效';
+    $('o_stat').style.color=dev<0.1?'#5fffa8':dev<0.4?'#ffb347':'#ff5a6e';
+    return {h,dev,quality:Math.max(0,1-dev*1.5)};
+  }
+  function anim(){
+    if(!$('v4').classList.contains('active')){requestAnimationFrame(anim);return;}
+    if(!W||W<10)resize();
+    const st=update(),inPort=+$('fer_port').value,dir=+$('fer_dir').value;
+    ctx.clearRect(0,0,W,H);
+    const cx=W/2,cy=H/2-6,R=Math.min(W*0.28,95);
+    const base=-Math.PI/2,P={};
+    for(let k=1;k<=3;k++){const a=base+(k-1)*2*Math.PI/3*dir;P[k]={x:cx+Math.cos(a)*R,y:cy+Math.sin(a)*R,a};}
+    const disc=ctx.createRadialGradient(cx,cy,5,cx,cy,48);
+    disc.addColorStop(0,'#5fe0ff');disc.addColorStop(1,'rgba(63,169,255,0.2)');
+    ctx.fillStyle=disc;ctx.beginPath();ctx.arc(cx,cy,44,0,7);ctx.fill();
+    ctx.strokeStyle='#5fe0ff';ctx.lineWidth=2;ctx.stroke();
+    ctx.fillStyle='#04182f';ctx.font='bold 11px sans-serif';ctx.textAlign='center';
+    ctx.fillText('铁氧体',cx,cy-3);ctx.fillText('H₀='+st.h.toFixed(1),cx,cy+11);
+    for(let i=0;i<6;i++){const a=i*Math.PI/3+ang*0.3;
+      ctx.strokeStyle='rgba(255,179,71,'+(0.15+0.2*st.quality)+')';
+      ctx.beginPath();ctx.arc(cx,cy,60,a,a+0.5);ctx.stroke();}
+    for(let k=1;k<=3;k++){const p=P[k];
+      const ex=cx+Math.cos(p.a)*(R+38),ey=cy+Math.sin(p.a)*(R+38);
+      ctx.strokeStyle='rgba(95,224,255,0.5)';ctx.lineWidth=7;
+      ctx.beginPath();ctx.moveTo(cx+Math.cos(p.a)*42,cy+Math.sin(p.a)*42);ctx.lineTo(ex,ey);ctx.stroke();
+      ctx.fillStyle=k===inPort?'#5fffa8':'#3fa9ff';ctx.beginPath();ctx.arc(ex,ey,11,0,7);ctx.fill();
+      ctx.fillStyle='#04182f';ctx.font='bold 12px sans-serif';ctx.fillText(k,ex,ey+4);
+      ctx.fillStyle='#dbe9ff';ctx.font='10px sans-serif';
+      const lx=cx+Math.cos(p.a)*(R+62),ly=cy+Math.sin(p.a)*(R+62);
+      let role=k===inPort?'入':k===(inPort%3)+1?'出':'隔';
+      ctx.fillText('口'+k+role,lx,ly+4);}
+    ang+=0.02;
+    const outPort=(inPort%3)+1,startA=P[inPort].a,endA=P[outPort].a;let sweep=endA-startA;
+    for(let n=0;n<4;n++){const prog=((ang)+n*0.25)%1;let da=sweep;
+      if(dir>0){if(da<0)da+=2*Math.PI;}else{if(da>0)da-=2*Math.PI;}
+      const a=startA+da*prog,x=cx+Math.cos(a)*(R-5),y=cy+Math.sin(a)*(R-5);
+      ctx.fillStyle='rgba(255,179,71,'+((1-prog)*st.quality+0.1)+')';
+      ctx.beginPath();ctx.arc(x,y,6,0,7);ctx.fill();}
+    if(st.dev>0.15){const isoP=P[(outPort%3)+1],prog=(ang*1.3)%1;
+      ctx.fillStyle='rgba(255,90,110,'+(0.5*st.dev)+')';
+      ctx.beginPath();ctx.arc(cx+Math.cos(isoP.a)*30*prog,cy+Math.sin(isoP.a)*30*prog,4,0,7);ctx.fill();}
+    ctx.fillStyle='#8fb3dd';ctx.font='10px sans-serif';ctx.textAlign='center';
+    ctx.fillText('单向环行：'+inPort+'→'+outPort+'→'+((outPort%3)+1)+'→'+inPort,cx,H-10);
+    requestAnimationFrame(anim);
+  }
+  update();anim();
+})();
+</script>
+</body>
+</html>

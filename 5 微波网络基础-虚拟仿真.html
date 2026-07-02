@@ -1,0 +1,650 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>微波技术 第5章 · 微波网络基础虚拟仿真</title>
+<style>
+  :root{
+    --bg1:#0a1a2f; --bg2:#0e2947; --panel:rgba(18,45,78,0.85);
+    --cyan:#22e0ff; --cyan-soft:#7fe9ff; --blue:#2a7fff; --deep:#0b3b6f;
+    --orange:#ff9b21; --orange-soft:#ffc06b; --red:#ff5a5a;
+    --text:#dceefc; --muted:#8fb3d6; --line:rgba(80,150,220,0.25);
+    --good:#3ee98f;
+    /* 流式字号变量：min ~ max 随视口自动缩放 */
+    --fs-h1: clamp(18px, 4.6vw, 24px);
+    --fs-sub: clamp(11px, 2.9vw, 13px);
+    --fs-h2: clamp(13px, 3.4vw, 15px);
+    --fs-body: clamp(12px, 3.2vw, 14px);
+    --fs-small: clamp(10px, 2.8vw, 12px);
+    --fs-kpi: clamp(17px, 5.2vw, 22px);
+  }
+  *{box-sizing:border-box;margin:0;padding:0;font-family:"Segoe UI","Microsoft YaHei",sans-serif;-webkit-tap-highlight-color:transparent;}
+  html{-webkit-text-size-adjust:100%;}
+  body{background:radial-gradient(1200px 600px at 20% -10%,#123a63 0%,var(--bg1) 55%),var(--bg1);color:var(--text);min-height:100vh;padding:clamp(10px,3vw,18px);font-size:var(--fs-body);}
+  h1{font-size:var(--fs-h1);letter-spacing:.5px;background:linear-gradient(90deg,var(--cyan),#fff);-webkit-background-clip:text;background-clip:text;color:transparent;line-height:1.2;}
+  .sub{color:var(--muted);font-size:var(--fs-sub);margin-top:4px;line-height:1.5;}
+  header{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:1px solid var(--line);padding-bottom:12px;margin-bottom:14px;flex-wrap:wrap;gap:10px;}
+  .head-title{flex:1 1 240px;min-width:0;}
+
+  /* Tab 栏：窄屏可横向滚动 */
+  .tabs{display:flex;gap:8px;flex-wrap:wrap;}
+  .tab{padding:clamp(7px,2vw,9px) clamp(12px,3.4vw,16px);border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--muted);cursor:pointer;font-size:var(--fs-small);transition:.2s;white-space:nowrap;}
+  .tab:hover{border-color:var(--cyan);color:var(--cyan-soft);}
+  .tab.active{background:linear-gradient(180deg,#1b8bd6,#0b4f8f);color:#fff;border-color:var(--cyan);box-shadow:0 0 14px rgba(34,224,255,.4);}
+
+  .layout{display:grid;grid-template-columns:340px 1fr;gap:16px;align-items:start;}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:clamp(12px,3.4vw,16px);backdrop-filter:blur(4px);box-shadow:0 4px 24px rgba(0,20,50,.4);}
+  .card h2{font-size:var(--fs-h2);color:var(--cyan-soft);margin-bottom:12px;display:flex;align-items:center;gap:8px;}
+  .badge{display:inline-block;width:22px;height:22px;line-height:22px;text-align:center;border-radius:6px;background:var(--orange);color:#3a1f00;font-weight:bold;font-size:13px;flex-shrink:0;}
+  label{display:block;font-size:var(--fs-small);color:var(--muted);margin:12px 0 5px;line-height:1.4;}
+  .val{color:var(--orange-soft);font-weight:bold;}
+
+  input[type=range]{width:100%;-webkit-appearance:none;height:6px;border-radius:5px;background:linear-gradient(90deg,var(--cyan),var(--blue));outline:none;}
+  input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:22px;border-radius:50%;background:var(--orange);border:2px solid #fff;cursor:pointer;box-shadow:0 0 8px var(--orange);}
+  input[type=range]::-moz-range-thumb{width:22px;height:22px;border-radius:50%;background:var(--orange);border:2px solid #fff;cursor:pointer;}
+  select,input[type=number]{width:100%;padding:10px;border-radius:8px;border:1px solid var(--line);background:#0c2643;color:var(--text);font-size:var(--fs-body);}
+
+  .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;}
+  .chip{padding:8px 12px;border:1px solid var(--line);border-radius:20px;font-size:var(--fs-small);cursor:pointer;background:#0c2643;color:var(--muted);}
+  .chip.active{background:linear-gradient(90deg,var(--orange),#ff7a00);color:#3a1f00;border-color:var(--orange);font-weight:bold;}
+
+  /* Canvas 等比自适应：外层 wrapper 控制宽度，canvas 用 CSS 缩放 */
+  .cv-wrap{width:100%;}
+  canvas{display:block;width:100%;height:auto;background:linear-gradient(180deg,#08192e,#0a2340);border-radius:10px;border:1px solid var(--line);}
+
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px;}
+  table{width:100%;border-collapse:collapse;font-size:var(--fs-small);margin-top:6px;}
+  td,th{border:1px solid var(--line);padding:clamp(5px,1.6vw,7px);text-align:center;}
+  th{color:var(--cyan-soft);background:rgba(20,60,100,.4);}
+  .mono{font-family:"Consolas",monospace;color:var(--orange-soft);}
+
+  .kpi{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:10px;}
+  .kpi div{background:#0c2643;border:1px solid var(--line);border-radius:10px;padding:clamp(8px,2.4vw,10px);text-align:center;}
+  .kpi b{display:block;font-size:var(--fs-kpi);color:var(--cyan);}
+  .kpi span{font-size:var(--fs-small);color:var(--muted);}
+
+  .note{font-size:var(--fs-small);color:var(--muted);line-height:1.7;margin-top:10px;padding:10px;background:rgba(255,155,33,.08);border-left:3px solid var(--orange);border-radius:6px;}
+  .verdict{padding:10px;border-radius:8px;text-align:center;font-weight:bold;margin-top:8px;font-size:var(--fs-body);}
+  .ok{background:rgba(62,233,143,.15);color:var(--good);border:1px solid var(--good);}
+  .bad{background:rgba(255,90,90,.15);color:var(--red);border:1px solid var(--red);}
+  .app-box{display:none;}
+  .app-box.active{display:block;}
+  .scene{font-size:var(--fs-body);color:var(--muted);line-height:1.8;}
+  .scene b{color:var(--cyan-soft);}
+
+  /* ========== 平板 / 中屏：单列堆叠 ========== */
+  @media(max-width:980px){
+    .layout{grid-template-columns:1fr;}
+  }
+  /* ========== 手机竖屏 ========== */
+  @media(max-width:600px){
+    header{align-items:flex-start;}
+    .head-title{flex:1 1 100%;}
+    /* Tab 横向滚动，避免换行挤压 */
+    .tabs{flex-wrap:nowrap;overflow-x:auto;width:100%;padding-bottom:6px;-webkit-overflow-scrolling:touch;scrollbar-width:none;}
+    .tabs::-webkit-scrollbar{display:none;}
+    .tab{flex:0 0 auto;}
+    /* KPI 与图表内的双列改单列，避免文字拥挤 */
+    .grid2{grid-template-columns:1fr;}
+    /* 矩阵表在竖屏仍保持双列（内容短），单口/双口图表堆叠 */
+    .card{border-radius:12px;}
+    /* 输入框、选择器加大触摸区 */
+    select,input[type=number]{padding:12px;}
+  }
+  /* ========== 小屏手机 ========== */
+  @media(max-width:400px){
+    .kpi{grid-template-columns:1fr 1fr;} /* 三列KPI转两列 */
+    .kpi div:nth-child(3){grid-column:1 / -1;} /* 第三项占满整行 */
+  }
+  /* ========== 横屏手机：压缩纵向留白 ========== */
+  @media(max-height:480px) and (orientation:landscape){
+    body{padding:8px;}
+    header{margin-bottom:8px;padding-bottom:8px;}
+    label{margin:8px 0 4px;}
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="head-title">
+    <h1>微波网络基础 · 交互式虚拟仿真</h1>
+    <div class="sub">《微波技术与天线》第5章 &nbsp;|&nbsp; 等效传输线 · 双口网络 · Z/Y/A/S 参数 · 无耗网络幺正性</div>
+  </div>
+  <div class="tabs">
+    <div class="tab active" data-tab="net">双口网络 S 参数</div>
+    <div class="tab" data-tab="matrix">Z/Y/A/S 换算</div>
+    <div class="tab" data-tab="unitary">无耗幺正性</div>
+    <div class="tab" data-tab="app">工程应用</div>
+  </div>
+</header>
+
+<!-- ============ TAB 1: 双口网络 ============ -->
+<section id="tab-net" class="layout">
+  <div class="card">
+    <h2><span class="badge">1</span>网络与激励参数</h2>
+    <label>网络类型（可任意选择试错）</label>
+    <select id="netType">
+      <option value="seriesR">串联电阻 R</option>
+      <option value="seriesL">串联电感 L</option>
+      <option value="seriesC">串联电容 C</option>
+      <option value="shuntC" selected>并联电容 C（低通）</option>
+      <option value="shuntL">并联电感 L（高通）</option>
+      <option value="tline">一段传输线 (电长度θ)</option>
+      <option value="lc_lp">LC 低通滤波器 (π型)</option>
+      <option value="lc_bp">LC 带通谐振</option>
+    </select>
+
+    <div id="ctrlR"><label>电阻 R = <span class="val" id="vR">50</span> Ω</label>
+      <input type="range" id="R" min="1" max="300" value="50"></div>
+    <div id="ctrlL"><label>电感 L = <span class="val" id="vL">5</span> nH</label>
+      <input type="range" id="L" min="0.1" max="50" step="0.1" value="5"></div>
+    <div id="ctrlC"><label>电容 C = <span class="val" id="vC">2</span> pF</label>
+      <input type="range" id="C" min="0.1" max="20" step="0.1" value="2"></div>
+    <div id="ctrlZ0line"><label>线特性阻抗 Z₀ₗ = <span class="val" id="vZ0l">75</span> Ω</label>
+      <input type="range" id="Z0l" min="20" max="150" value="75"></div>
+    <div id="ctrlTheta"><label>电长度 θ@f₀ = <span class="val" id="vTheta">90</span>°</label>
+      <input type="range" id="theta" min="10" max="180" value="90"></div>
+
+    <label>端口参考阻抗 Z₀ = <span class="val" id="vZ0">50</span> Ω</label>
+    <input type="range" id="Z0" min="25" max="100" value="50">
+
+    <label>中心/扫描频率 f = <span class="val" id="vF">2.0</span> GHz</label>
+    <input type="range" id="F" min="0.2" max="6" step="0.1" value="2.0">
+
+    <div class="note">💡 拖动滑块实时观察 S 参数曲线与 Smith 圆图的变化。尝试让 |S11| 尽可能小（匹配）或 |S21| 尽可能大（低损耗传输）。</div>
+  </div>
+
+  <div class="card">
+    <h2><span class="badge">✦</span>实时响应</h2>
+    <div class="kpi">
+      <div><b id="kS11">-</b><span>|S₁₁| 反射 (dB)</span></div>
+      <div><b id="kS21">-</b><span>|S₂₁| 传输 (dB)</span></div>
+      <div><b id="kVSWR">-</b><span>输入端 VSWR</span></div>
+    </div>
+    <div class="grid2" style="margin-top:14px;">
+      <div>
+        <div style="font-size:var(--fs-small);color:var(--muted);margin-bottom:4px;">S 参数幅频曲线 (dB vs GHz)</div>
+        <div class="cv-wrap"><canvas id="cvSweep" width="420" height="260"></canvas></div>
+      </div>
+      <div>
+        <div style="font-size:var(--fs-small);color:var(--muted);margin-bottom:4px;">Smith 圆图 (S₁₁ 轨迹)</div>
+        <div class="cv-wrap"><canvas id="cvSmith" width="300" height="300"></canvas></div>
+      </div>
+    </div>
+    <div class="note" id="netExplain"></div>
+  </div>
+</section>
+
+<!-- ============ TAB 2: 矩阵换算 ============ -->
+<section id="tab-matrix" class="layout" style="display:none;">
+  <div class="card">
+    <h2><span class="badge">2</span>输入网络（用 A 矩阵定义）</h2>
+    <div class="sub" style="margin-bottom:10px;">任意二端口都可用 ABCD(转移)矩阵描述，程序自动换算成 Z、Y、S 三种参数，直观感受"同一网络、不同描述"。</div>
+    <label>A（无量纲）</label><input type="number" id="mA" value="1" step="0.1">
+    <label>B（Ω）</label><input type="number" id="mB" value="50" step="1">
+    <label>C（S）</label><input type="number" id="mC" value="0" step="0.001">
+    <label>D（无量纲）</label><input type="number" id="mD" value="1" step="0.1">
+    <label>参考阻抗 Z₀（Ω）</label><input type="number" id="mZ0" value="50" step="1">
+    <div class="chips">
+      <span class="chip active" data-preset="series">串联Z=50</span>
+      <span class="chip" data-preset="shunt">并联Y=0.02</span>
+      <span class="chip" data-preset="quarter">λ/4线(Z0=70.7)</span>
+      <span class="chip" data-preset="ideal">理想直通</span>
+    </div>
+    <div class="note">🔎 |AD − BC| = 1 表示网络互易。修改任一元素，观察四种矩阵如何联动变化。</div>
+  </div>
+  <div class="card">
+    <h2><span class="badge">✦</span>四种等效参数矩阵</h2>
+    <div class="grid2">
+      <div><h2 style="font-size:var(--fs-small)">转移矩阵 [A]</h2><table id="tblA"></table></div>
+      <div><h2 style="font-size:var(--fs-small)">阻抗矩阵 [Z]</h2><table id="tblZ"></table></div>
+      <div><h2 style="font-size:var(--fs-small)">导纳矩阵 [Y]</h2><table id="tblY"></table></div>
+      <div><h2 style="font-size:var(--fs-small)">散射矩阵 [S]</h2><table id="tblS"></table></div>
+    </div>
+    <div id="reciprocal" class="verdict"></div>
+  </div>
+</section>
+
+<!-- ============ TAB 3: 幺正性 ============ -->
+<section id="tab-unitary" class="layout" style="display:none;">
+  <div class="card">
+    <h2><span class="badge">3</span>无耗互易二端口</h2>
+    <div class="sub" style="margin-bottom:10px;">无耗网络的散射矩阵满足幺正性 [S]<sup>†</sup>[S]=[I]，即 |S₁₁|²+|S₂₁|²=1。调节参数验证能量守恒。</div>
+    <label>|S₁₁| 反射幅度 = <span class="val" id="vU11">0.30</span></label>
+    <input type="range" id="uS11" min="0" max="1" step="0.01" value="0.30">
+    <label>相位 ∠S₁₁ = <span class="val" id="vUp11">0</span>°</label>
+    <input type="range" id="uP11" min="-180" max="180" value="0">
+    <label>相位 ∠S₂₁ = <span class="val" id="vUp21">-90</span>°</label>
+    <input type="range" id="uP21" min="-180" max="180" value="-90">
+    <div class="chips">
+      <span class="chip" data-loss="0">强制无耗(自动配平|S21|)</span>
+      <span class="chip active" data-loss="1">允许有耗(自由调节)</span>
+    </div>
+    <label id="lblS21">|S₂₁| 传输幅度 = <span class="val" id="vU21">0.60</span></label>
+    <input type="range" id="uS21" min="0" max="1" step="0.01" value="0.60">
+  </div>
+  <div class="card">
+    <h2><span class="badge">✦</span>能量守恒检验</h2>
+    <div class="kpi">
+      <div><b id="uPref">-</b><span>反射功率 |S₁₁|²</span></div>
+      <div><b id="uPtr">-</b><span>传输功率 |S₂₁|²</span></div>
+      <div><b id="uPsum">-</b><span>合计</span></div>
+    </div>
+    <div class="cv-wrap"><canvas id="cvEnergy" width="420" height="200" style="margin-top:14px;"></canvas></div>
+    <div id="uVerdict" class="verdict"></div>
+    <div class="note">📗 若合计 &lt; 1，差额即为网络内部损耗 (吸收/辐射)；理想无耗器件（如理想定向耦合器、滤波器）合计恒等于 1。</div>
+  </div>
+</section>
+
+<!-- ============ TAB 4: 应用场景 ============ -->
+<section id="tab-app" class="layout" style="display:none;">
+  <div class="card">
+    <h2><span class="badge">4</span>选择真实微波部件</h2>
+    <div class="chips" id="appChips">
+      <span class="chip active" data-app="filter">5G 基站带通滤波器</span>
+      <span class="chip" data-app="atten">卫星链路衰减器</span>
+      <span class="chip" data-app="iso">雷达隔离器</span>
+      <span class="chip" data-app="match">功放输出匹配网络</span>
+    </div>
+
+    <div class="app-box active" data-app="filter">
+      <p class="scene"><b>场景：</b>5G 基站射频前端需要滤除带外干扰，只让 3.5 GHz 频段通过。调节带宽感受选择性。</p>
+      <label>中心频率 f₀ = <span class="val" id="af_f0">3.5</span> GHz</label>
+      <input type="range" id="af_f0i" min="1" max="6" step="0.1" value="3.5">
+      <label>相对带宽 = <span class="val" id="af_bw">8</span> %</label>
+      <input type="range" id="af_bwi" min="2" max="40" value="8">
+    </div>
+    <div class="app-box" data-app="atten">
+      <p class="scene"><b>场景：</b>卫星地面站信号过强会使接收机饱和，插入衰减器保护后级。</p>
+      <label>衰减量 = <span class="val" id="aa_att">10</span> dB</label>
+      <input type="range" id="aa_atti" min="0" max="40" value="10">
+    </div>
+    <div class="app-box" data-app="iso">
+      <p class="scene"><b>场景：</b>雷达发射机需保护，隔离器让能量单向通过、反向高隔离。</p>
+      <label>隔离度 = <span class="val" id="ai_iso">25</span> dB</label>
+      <input type="range" id="ai_isoi" min="5" max="50" value="25">
+      <label>插入损耗 = <span class="val" id="ai_il">0.5</span> dB</label>
+      <input type="range" id="ai_ili" min="0.1" max="3" step="0.1" value="0.5">
+    </div>
+    <div class="app-box" data-app="match">
+      <p class="scene"><b>场景：</b>功放芯片输出阻抗低(约10Ω)，需匹配到50Ω天线口，用 L 型网络。</p>
+      <label>源阻抗 R_s = <span class="val" id="am_rs">10</span> Ω</label>
+      <input type="range" id="am_rsi" min="2" max="50" value="10">
+    </div>
+    <div class="note">🌐 每个部件本质都是一个二端口网络，其性能都由 S 参数刻画——这正是第5章的核心思想。</div>
+  </div>
+  <div class="card">
+    <h2><span class="badge">✦</span>部件 S 参数响应</h2>
+    <div class="cv-wrap"><canvas id="cvApp" width="440" height="300"></canvas></div>
+    <div id="appKpi" class="kpi"></div>
+    <div id="appExplain" class="note"></div>
+  </div>
+</section>
+
+<script>
+// ---------- 复数运算 ----------
+const C = (re,im=0)=>({re,im});
+const cadd=(a,b)=>C(a.re+b.re,a.im+b.im);
+const csub=(a,b)=>C(a.re-b.re,a.im-b.im);
+const cmul=(a,b)=>C(a.re*b.re-a.im*b.im,a.re*b.im+a.im*b.re);
+const cdiv=(a,b)=>{const d=b.re*b.re+b.im*b.im;return C((a.re*b.re+a.im*b.im)/d,(a.im*b.re-a.re*b.im)/d);};
+const cabs=a=>Math.hypot(a.re,a.im);
+const db=x=>20*Math.log10(Math.max(x,1e-9));
+
+// ---------- Tab 切换 ----------
+document.querySelectorAll('.tab').forEach(t=>t.onclick=()=>{
+  document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));
+  t.classList.add('active');
+  ['net','matrix','unitary','app'].forEach(id=>
+    document.getElementById('tab-'+id).style.display = (id===t.dataset.tab)?'grid':'none');
+  if(t.dataset.tab==='net') drawNet();
+  if(t.dataset.tab==='matrix') calcMatrix();
+  if(t.dataset.tab==='unitary') drawUnitary();
+  if(t.dataset.tab==='app') drawApp();
+});
+
+// ---------- Canvas 高清适配（依据显示宽度设置像素密度） ----------
+function fitCanvas(cv){
+  const dpr=window.devicePixelRatio||1;
+  const cssW=cv.clientWidth;
+  const ratio=cv.height/cv.width; // 保持设计比例
+  const logicW=cv.width, logicH=cv.height;
+  cv.width=Math.round(cssW*dpr);
+  cv.height=Math.round(cssW*ratio*dpr);
+  cv.style.height=(cssW*ratio)+'px';
+  const ctx=cv.getContext('2d');
+  ctx.setTransform(cv.width/logicW,0,0,cv.width/logicW,0,0); // 用逻辑坐标绘制
+  return ctx;
+}
+
+// ================= TAB1: 双口网络 =================
+function abcd2s(A,B,Cc,D,Z0){
+  const AA=A, BB=cdiv(B,C(Z0)), CC=cmul(Cc,C(Z0)), DD=D;
+  const den=cadd(cadd(AA,BB),cadd(CC,DD));
+  const s11=cdiv(csub(cadd(AA,BB),cadd(CC,DD)),den);
+  const s21=cdiv(C(2),den);
+  const det=csub(cmul(AA,DD),cmul(BB,CC));
+  const s12b=cdiv(cmul(C(2),det),den);
+  const s22=cdiv(csub(cadd(BB,DD),cadd(AA,CC)),den);
+  return {s11,s21,s12:s12b,s22};
+}
+function netABCD(type,f){
+  const w=2*Math.PI*f*1e9;
+  const R=+g('R'), L=+g('L')*1e-9, Cc=+g('C')*1e-12;
+  const Z0l=+g('Z0l'), theta0=+g('theta')*Math.PI/180, f0=+g('F');
+  let Zs=null, Ysh=null;
+  switch(type){
+    case 'seriesR': Zs=C(R,0); break;
+    case 'seriesL': Zs=C(0,w*L); break;
+    case 'seriesC': Zs=C(0,-1/(w*Cc)); break;
+    case 'shuntC': Ysh=C(0,w*Cc); break;
+    case 'shuntL': Ysh=C(0,-1/(w*L)); break;
+    case 'tline':{
+      const th=theta0*(f/f0);
+      const A=C(Math.cos(th),0), D=A;
+      const B=C(0,Z0l*Math.sin(th));
+      const Cc2=C(0,Math.sin(th)/Z0l);
+      return {A,B,C:Cc2,D};
+    }
+    case 'lc_lp':{
+      let m=[C(1),C(0),C(0),C(1)];
+      m=mmul(m,[C(1),C(0),C(0,w*Cc),C(1)]);
+      m=mmul(m,[C(1),C(0,w*L),C(0),C(1)]);
+      m=mmul(m,[C(1),C(0),C(0,w*Cc),C(1)]);
+      return {A:m[0],B:m[1],C:m[2],D:m[3]};
+    }
+    case 'lc_bp':{
+      const Y=cadd(C(0,w*Cc),C(0,-1/(w*L)));
+      return {A:C(1),B:C(0),C:Y,D:C(1)};
+    }
+  }
+  if(Zs) return {A:C(1),B:Zs,C:C(0),D:C(1)};
+  if(Ysh) return {A:C(1),B:C(0),C:Ysh,D:C(1)};
+}
+function mmul(a,b){
+  return [cadd(cmul(a[0],b[0]),cmul(a[1],b[2])),
+          cadd(cmul(a[0],b[1]),cmul(a[1],b[3])),
+          cadd(cmul(a[2],b[0]),cmul(a[3],b[2])),
+          cadd(cmul(a[2],b[1]),cmul(a[3],b[3]))];
+}
+const g=id=>document.getElementById(id).value;
+
+function updateCtrlVisibility(){
+  const t=g('netType');
+  const show=(id,cond)=>document.getElementById(id).style.display=cond?'block':'none';
+  show('ctrlR', t==='seriesR');
+  show('ctrlL', ['seriesL','shuntL','lc_lp'].includes(t));
+  show('ctrlC', ['seriesC','shuntC','lc_lp','lc_bp'].includes(t));
+  if(t==='lc_bp') document.getElementById('ctrlL').style.display='block';
+  show('ctrlZ0line', t==='tline');
+  show('ctrlTheta', t==='tline');
+}
+
+const EXPL={
+  seriesR:'串联电阻：产生固定插入损耗，S21<0dB且平坦，属有耗网络。',
+  seriesL:'串联电感：高频阻抗增大，呈高通特性，频率越高S21越低。',
+  seriesC:'串联电容：低频阻抗大，呈高通；提高f可改善传输。',
+  shuntC:'并联电容：典型低通行为，高频被短路到地，S21随f下降。',
+  shuntL:'并联电感：低频短路→高通行为。',
+  tline:'一段传输线：|S21|=1(无耗)，仅带来相移；θ随频率线性变化。',
+  lc_lp:'π型LC低通：观察通带平坦、阻带S21急剧下降的滤波特性。',
+  lc_bp:'并联LC谐振：在f₀=1/2π√(LC)处谐振，形成带阻/带通尖峰。'
+};
+
+function drawNet(){
+  updateCtrlVisibility();
+  document.getElementById('vR').textContent=g('R');
+  document.getElementById('vL').textContent=g('L');
+  document.getElementById('vC').textContent=g('C');
+  document.getElementById('vZ0l').textContent=g('Z0l');
+  document.getElementById('vTheta').textContent=g('theta');
+  document.getElementById('vZ0').textContent=g('Z0');
+  document.getElementById('vF').textContent=(+g('F')).toFixed(1);
+
+  const type=g('netType'), Z0=+g('Z0'), f=+g('F');
+  const ab=netABCD(type,f);
+  const s=abcd2s(ab.A,ab.B,ab.C,ab.D,Z0);
+  const s11=cabs(s.s11), s21=cabs(s.s21);
+  document.getElementById('kS11').textContent=db(s11).toFixed(1);
+  document.getElementById('kS21').textContent=db(s21).toFixed(1);
+  const vswr=(1+s11)/(1-s11+1e-9);
+  document.getElementById('kVSWR').textContent=(s11>=1?'∞':vswr.toFixed(2));
+  document.getElementById('netExplain').textContent=EXPL[type]||'';
+
+  const fmin=0.2,fmax=6,N=200;
+  const cv=document.getElementById('cvSweep');const ct=fitCanvas(cv);
+  const W=420,H=260; ct.clearRect(0,0,W,H);
+  drawGridSweep(ct,W,H,fmin,fmax);
+  const pts11=[],pts21=[];
+  for(let i=0;i<=N;i++){
+    const ff=fmin+(fmax-fmin)*i/N;
+    const a=netABCD(type,ff);
+    const ss=abcd2s(a.A,a.B,a.C,a.D,Z0);
+    pts11.push([ff,db(cabs(ss.s11))]);
+    pts21.push([ff,db(cabs(ss.s21))]);
+  }
+  plotSweep(ct,W,H,fmin,fmax,pts21,'#22e0ff','S21');
+  plotSweep(ct,W,H,fmin,fmax,pts11,'#ff9b21','S11');
+  const x=40+(W-55)*(f-fmin)/(fmax-fmin);
+  ct.strokeStyle='rgba(255,255,255,.5)';ct.setLineDash([4,4]);
+  ct.beginPath();ct.moveTo(x,10);ct.lineTo(x,H-25);ct.stroke();ct.setLineDash([]);
+
+  drawSmith(type,Z0,fmin,fmax);
+}
+function drawGridSweep(ct,W,H,fmin,fmax){
+  ct.strokeStyle='rgba(80,150,220,.18)';ct.fillStyle='#8fb3d6';ct.font='10px monospace';
+  const x0=40,x1=W-15,y0=10,y1=H-25;
+  for(let dbv=0;dbv>=-40;dbv-=10){
+    const y=y0+(y1-y0)*(-dbv)/40;
+    ct.beginPath();ct.moveTo(x0,y);ct.lineTo(x1,y);ct.stroke();
+    ct.fillText(dbv+'',5,y+3);
+  }
+  for(let ff=1;ff<=6;ff++){
+    const x=x0+(x1-x0)*(ff-fmin)/(fmax-fmin);
+    ct.beginPath();ct.moveTo(x,y0);ct.lineTo(x,y1);ct.stroke();
+    ct.fillText(ff+'G',x-6,y1+14);
+  }
+}
+function plotSweep(ct,W,H,fmin,fmax,pts,color,label){
+  const x0=40,x1=W-15,y0=10,y1=H-25;
+  ct.strokeStyle=color;ct.lineWidth=2;ct.beginPath();
+  pts.forEach((p,i)=>{
+    const x=x0+(x1-x0)*(p[0]-fmin)/(fmax-fmin);
+    let v=Math.max(p[1],-40); const y=y0+(y1-y0)*(-v)/40;
+    i?ct.lineTo(x,y):ct.moveTo(x,y);
+  });
+  ct.stroke();ct.lineWidth=1;
+  ct.fillStyle=color;ct.fillText(label,x1-38,y0+ (label==='S21'?12:26));
+}
+function drawSmith(type,Z0,fmin,fmax){
+  const cv=document.getElementById('cvSmith');const ct=fitCanvas(cv);
+  const W=300,H=300,cx=W/2,cy=H/2,Rd=W/2-12;
+  ct.clearRect(0,0,W,H);
+  ct.strokeStyle='rgba(80,150,220,.35)';
+  ct.beginPath();ct.arc(cx,cy,Rd,0,2*Math.PI);ct.stroke();
+  ct.beginPath();ct.moveTo(cx-Rd,cy);ct.lineTo(cx+Rd,cy);ct.stroke();
+  [0.5,1,2].forEach(r=>{
+    const rr=Rd/(1+r), ccx=cx+Rd*r/(1+r);
+    ct.strokeStyle='rgba(80,150,220,.2)';ct.beginPath();ct.arc(ccx,cy,rr,0,2*Math.PI);ct.stroke();
+  });
+  const N=120; ct.strokeStyle='#22e0ff';ct.lineWidth=2;ct.beginPath();
+  for(let i=0;i<=N;i++){
+    const ff=fmin+(fmax-fmin)*i/N;
+    const a=netABCD(type,ff);const ss=abcd2s(a.A,a.B,a.C,a.D,Z0);
+    const x=cx+Rd*ss.s11.re, y=cy-Rd*ss.s11.im;
+    i?ct.lineTo(x,y):ct.moveTo(x,y);
+  }
+  ct.stroke();ct.lineWidth=1;
+  const f=+g('F');const a=netABCD(type,f);const ss=abcd2s(a.A,a.B,a.C,a.D,Z0);
+  const x=cx+Rd*ss.s11.re,y=cy-Rd*ss.s11.im;
+  ct.fillStyle='#ff9b21';ct.beginPath();ct.arc(x,y,5,0,2*Math.PI);ct.fill();
+}
+['netType','R','L','C','Z0l','theta','Z0','F'].forEach(id=>{
+  document.getElementById(id).addEventListener('input',drawNet);
+});
+
+// ================= TAB2: 矩阵换算 =================
+function calcMatrix(){
+  const A=C(+mA.value),B=C(+mB.value),Cc=C(+mCel.value),D=C(+mD.value),Z0=+mZ0.value;
+  const det=csub(cmul(A,D),cmul(B,Cc));
+  let Z;
+  if(Math.abs(Cc.re)<1e-9){ Z=null; } else {
+    Z={z11:cdiv(A,Cc),z12:cdiv(det,Cc),z21:cdiv(C(1),Cc),z22:cdiv(D,Cc)};
+  }
+  let Y;
+  if(Math.abs(B.re)<1e-9){ Y=null;} else {
+    Y={y11:cdiv(D,B),y12:cmul(C(-1),cdiv(det,B)),y21:cdiv(C(-1),B),y22:cdiv(A,B)};
+  }
+  const s=abcd2s(A,B,Cc,D,Z0);
+  fillTbl('tblA',[['A',A,'B',B],['C',Cc,'D',D]]);
+  if(Z) fillTbl('tblZ',[['Z11',Z.z11,'Z12',Z.z12],['Z21',Z.z21,'Z22',Z.z22]],'Ω');
+  else document.getElementById('tblZ').innerHTML='<tr><td>C=0，Z 参数不存在（开路型）</td></tr>';
+  if(Y) fillTbl('tblY',[['Y11',Y.y11,'Y12',Y.y12],['Y21',Y.y21,'Y22',Y.y22]],'S');
+  else document.getElementById('tblY').innerHTML='<tr><td>B=0，Y 参数不存在（短路型）</td></tr>';
+  fillTbl('tblS',[['S11',s.s11,'S12',s.s12],['S21',s.s21,'S22',s.s22]]);
+  const rec=cabs(det);
+  const v=document.getElementById('reciprocal');
+  if(Math.abs(rec-1)<0.02){v.className='verdict ok';v.textContent='✓ |AD−BC| = '+rec.toFixed(3)+' ≈ 1，网络互易';}
+  else{v.className='verdict bad';v.textContent='✗ |AD−BC| = '+rec.toFixed(3)+' ≠ 1，非互易';}
+}
+function fmtC(z,unit=''){
+  if(Math.abs(z.im)<1e-6) return z.re.toFixed(2)+unit;
+  const sign=z.im>=0?'+':'−';
+  return z.re.toFixed(2)+sign+'j'+Math.abs(z.im).toFixed(2)+unit;
+}
+function fillTbl(id,rows,unit=''){
+  let h='';
+  rows.forEach(r=>{h+='<tr><th>'+r[0]+'</th><td class="mono">'+fmtC(r[1],unit)+'</td><th>'+r[2]+'</th><td class="mono">'+fmtC(r[3],unit)+'</td></tr>';});
+  document.getElementById(id).innerHTML=h;
+}
+const mA=document.getElementById('mA'),mB=document.getElementById('mB'),
+      mCel=document.getElementById('mC'),mD=document.getElementById('mD'),mZ0=document.getElementById('mZ0');
+[mA,mB,mCel,mD,mZ0].forEach(e=>e.addEventListener('input',calcMatrix));
+document.querySelectorAll('#tab-matrix .chip').forEach(c=>c.onclick=()=>{
+  document.querySelectorAll('#tab-matrix .chip').forEach(x=>x.classList.remove('active'));
+  c.classList.add('active');
+  const p=c.dataset.preset;
+  if(p==='series'){mA.value=1;mB.value=50;mCel.value=0;mD.value=1;}
+  if(p==='shunt'){mA.value=1;mB.value=0;mCel.value=0.02;mD.value=1;}
+  if(p==='quarter'){mA.value=0;mB.value=70.7;mCel.value=1/70.7;mD.value=0;}
+  if(p==='ideal'){mA.value=1;mB.value=0;mCel.value=0;mD.value=1;}
+  calcMatrix();
+});
+
+// ================= TAB3: 幺正性 =================
+let lossMode=1;
+document.querySelectorAll('#tab-unitary .chip').forEach(c=>c.onclick=()=>{
+  document.querySelectorAll('#tab-unitary .chip').forEach(x=>x.classList.remove('active'));
+  c.classList.add('active');lossMode=+c.dataset.loss;
+  document.getElementById('uS21').disabled=(lossMode===0);
+  drawUnitary();
+});
+function drawUnitary(){
+  const s11=+document.getElementById('uS11').value;
+  document.getElementById('vU11').textContent=s11.toFixed(2);
+  document.getElementById('vUp11').textContent=document.getElementById('uP11').value;
+  document.getElementById('vUp21').textContent=document.getElementById('uP21').value;
+  let s21;
+  if(lossMode===0){ s21=Math.sqrt(Math.max(0,1-s11*s11)); document.getElementById('uS21').value=s21;}
+  else s21=+document.getElementById('uS21').value;
+  document.getElementById('vU21').textContent=s21.toFixed(2);
+  const pref=s11*s11, ptr=s21*s21, sum=pref+ptr;
+  document.getElementById('uPref').textContent=pref.toFixed(3);
+  document.getElementById('uPtr').textContent=ptr.toFixed(3);
+  document.getElementById('uPsum').textContent=sum.toFixed(3);
+  const v=document.getElementById('uVerdict');
+  if(Math.abs(sum-1)<0.01){v.className='verdict ok';v.textContent='✓ 能量守恒，满足幺正性 → 无耗网络';}
+  else if(sum<1){v.className='verdict bad';v.textContent='⚠ 合计='+sum.toFixed(3)+' <1，存在损耗 '+((1-sum)*100).toFixed(1)+'%';}
+  else{v.className='verdict bad';v.textContent='✗ 合计='+sum.toFixed(3)+' >1，物理上不可能（无源网络）';}
+  const cv=document.getElementById('cvEnergy');const ct=fitCanvas(cv);
+  const W=420,H=200;ct.clearRect(0,0,W,H);
+  const bars=[['反射',pref,'#ff9b21'],['传输',ptr,'#22e0ff'],['损耗',Math.max(0,1-sum),'#ff5a5a']];
+  const bw=90,gap=60,x0=60,base=H-30;
+  ct.strokeStyle='rgba(255,255,255,.3)';ct.setLineDash([4,4]);
+  const yTop=30;ct.beginPath();ct.moveTo(40,yTop);ct.lineTo(W-20,yTop);ct.stroke();ct.setLineDash([]);
+  ct.fillStyle='#8fb3d6';ct.font='11px monospace';ct.fillText('输入功率=1.0',W-120,yTop-6);
+  bars.forEach((b,i)=>{
+    const x=x0+i*(bw+gap), h=(base-yTop)*Math.min(b[1],1);
+    ct.fillStyle=b[2];ct.fillRect(x,base-h,bw,h);
+    ct.fillStyle='#dceefc';ct.fillText(b[0],x+15,base+16);
+    ct.fillText(b[1].toFixed(2),x+25,base-h-6);
+  });
+}
+['uS11','uP11','uP21','uS21'].forEach(id=>document.getElementById(id).addEventListener('input',drawUnitary));
+
+// ================= TAB4: 应用 =================
+let curApp='filter';
+document.querySelectorAll('#appChips .chip').forEach(c=>c.onclick=()=>{
+  document.querySelectorAll('#appChips .chip').forEach(x=>x.classList.remove('active'));
+  c.classList.add('active');curApp=c.dataset.app;
+  document.querySelectorAll('.app-box').forEach(b=>b.classList.toggle('active',b.dataset.app===curApp));
+  drawApp();
+});
+function drawApp(){
+  const cv=document.getElementById('cvApp');const ct=fitCanvas(cv);
+  const W=440,H=300;ct.clearRect(0,0,W,H);
+  drawGridSweep(ct,W,H,0.2,6);
+  let kpi='',expl='';
+  if(curApp==='filter'){
+    const f0=+af_f0i.value, bw=+af_bwi.value/100;
+    document.getElementById('af_f0').textContent=f0.toFixed(1);
+    document.getElementById('af_bw').textContent=(bw*100).toFixed(0);
+    const s21=[],s11=[];const n=5;
+    for(let i=0;i<=200;i++){const f=0.2+5.8*i/200;
+      const x=(f/f0-f0/f)/bw; const t=1/Math.sqrt(1+Math.pow(x,2*n));
+      s21.push([f,db(t)]);s11.push([f,db(Math.sqrt(Math.max(0,1-t*t)))]);}
+    plotSweep(ct,W,H,0.2,6,s21,'#22e0ff','S21');
+    plotSweep(ct,W,H,0.2,6,s11,'#ff9b21','S11');
+    kpi=[['通带',f0.toFixed(1)+'G','中心频率'],['带宽',(f0*bw*1000).toFixed(0)+'M','3dB带宽'],['阶数',n,'巴特沃斯']];
+    expl='带通滤波器：|S21|在通带内≈0dB，带外快速衰减。带宽越窄选择性越好，但对加工精度要求越高。这就是5G前端抑制邻道干扰的关键。';
+  }else if(curApp==='atten'){
+    const att=+aa_atti.value;document.getElementById('aa_att').textContent=att;
+    const s21=[],s11=[];for(let i=0;i<=200;i++){const f=0.2+5.8*i/200;s21.push([f,-att]);s11.push([f,-30]);}
+    plotSweep(ct,W,H,0.2,6,s21,'#22e0ff','S21');plotSweep(ct,W,H,0.2,6,s11,'#ff9b21','S11');
+    kpi=[['衰减',att+'dB','|S21|'],['匹配','好','|S11|<-20dB'],['带宽','宽','全频平坦']];
+    expl='匹配衰减器：内部电阻网络吸收部分功率，|S21|平坦下降 '+att+'dB，同时保持两端口良好匹配（|S11|低）。属于有耗网络，能量被电阻消耗。';
+  }else if(curApp==='iso'){
+    const iso=+ai_isoi.value, il=+ai_ili.value;
+    document.getElementById('ai_iso').textContent=iso;document.getElementById('ai_il').textContent=il.toFixed(1);
+    const s21=[],s12=[];for(let i=0;i<=200;i++){const f=0.2+5.8*i/200;s21.push([f,-il]);s12.push([f,-iso]);}
+    plotSweep(ct,W,H,0.2,6,s21,'#22e0ff','S21正向');
+    plotSweep(ct,W,H,0.2,6,s12,'#ff5a5a','S12反向');
+    kpi=[['插损',il.toFixed(1)+'dB','正向|S21|'],['隔离',iso+'dB','反向|S12|'],['非互易','是','S21≠S12']];
+    expl='铁氧体隔离器：正向低损耗(|S21|≈-'+il.toFixed(1)+'dB)、反向高隔离(|S12|≈-'+iso+'dB)。S21≠S12 说明它是非互易器件，用于保护发射机不被反射波损坏。';
+  }else if(curApp==='match'){
+    const rs=+am_rsi.value;document.getElementById('am_rs').textContent=rs;
+    const Z0=50,f0=3;const Q=Math.sqrt(Math.max(0,Z0/rs-1));
+    const s11=[];for(let i=0;i<=200;i++){const f=0.2+5.8*i/200;
+      const dev=Math.abs(f-f0)/f0;const gg=Math.min(0.95,Q*dev*1.2);s11.push([f,db(gg)]);}
+    plotSweep(ct,W,H,0.2,6,s11,'#ff9b21','S11');
+    const s21=s11.map(p=>[p[0],db(Math.sqrt(Math.max(0.01,1-Math.pow(Math.pow(10,p[1]/20),2))))]);
+    plotSweep(ct,W,H,0.2,6,s21,'#22e0ff','S21');
+    kpi=[['Rs',rs+'Ω','源阻抗'],['目标','50Ω','天线口'],['Q',Q.toFixed(2),'网络Q值']];
+    expl='L型匹配网络：在设计频点(3GHz)将 '+rs+'Ω 变换到50Ω，|S11|出现深谷（反射最小）。源阻抗与50Ω差距越大，Q越高，匹配带宽越窄。';
+  }
+  const box=document.getElementById('appKpi');box.innerHTML='';
+  kpi.forEach(k=>{box.innerHTML+='<div><b>'+k[1]+'</b><span>'+k[2]+'</span></div>';});
+  document.getElementById('appExplain').textContent=expl;
+}
+['af_f0i','af_bwi','aa_atti','ai_isoi','ai_ili','am_rsi'].forEach(id=>{
+  const e=document.getElementById(id);if(e)e.addEventListener('input',drawApp);
+});
+
+// ---------- 窗口尺寸 / 旋转变化时重绘当前 Tab（关键：让 Canvas 跟随屏幕缩放） ----------
+function redrawCurrent(){
+  const active=document.querySelector('.tab.active').dataset.tab;
+  if(active==='net') drawNet();
+  else if(active==='matrix') calcMatrix();
+  else if(active==='unitary') drawUnitary();
+  else if(active==='app') drawApp();
+}
+let rTimer;
+window.addEventListener('resize',()=>{clearTimeout(rTimer);rTimer=setTimeout(redrawCurrent,150);});
+window.addEventListener('orientationchange',()=>setTimeout(redrawCurrent,300));
+
+// 初始化
+drawNet();
+</script>
+</body>
+</html>

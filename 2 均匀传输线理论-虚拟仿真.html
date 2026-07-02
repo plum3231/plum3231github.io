@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>微波技术 第二章 · 均匀传输线理论 虚拟仿真</title>
+<style>
+:root{
+  --blue:#2e7bd6; --blue-light:#5aa0ec; --blue-deep:#1b4f8a;
+  --orange:#f5a623; --orange-deep:#e8890b;
+  --bg1:#eaf3fb; --bg2:#d7e9f8; --card:#ffffff;
+  --ink:#1b3350; --muted:#6b8299; --red:#e2453a; --green:#37b26b;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;
+  font-family:"Segoe UI","Microsoft YaHei",sans-serif;}
+html,body{height:100%;}
+body{background:linear-gradient(135deg,var(--bg1),var(--bg2));color:var(--ink);
+  padding:10px 10px 76px 10px; /* 底部留出导航条空间 */
+  max-width:520px;margin:0 auto;min-height:100%;}
+h1{font-size:19px;text-align:center;color:var(--blue-deep);margin-bottom:2px;}
+.sub{text-align:center;color:var(--muted);font-size:12px;margin-bottom:10px;line-height:1.5;}
+
+/* 内容面板 */
+.panel{display:none;}
+.panel.active{display:block;animation:fade .3s;}
+@keyframes fade{from{opacity:0;transform:translateY(6px);}to{opacity:1;}}
+
+.card{background:var(--card);border-radius:16px;padding:14px;margin-bottom:12px;
+  box-shadow:0 6px 18px rgba(27,79,138,.12);}
+.card h3{color:var(--blue-deep);font-size:15px;margin-bottom:10px;
+  border-left:4px solid var(--orange);padding-left:8px;}
+
+canvas{width:100%;background:linear-gradient(180deg,#0d2036,#123456);
+  border-radius:12px;display:block;touch-action:none;}
+
+/* 滑块（加大，适合手指） */
+.ctrl{margin-bottom:14px;}
+.ctrl label{display:flex;justify-content:space-between;font-size:14px;margin-bottom:6px;font-weight:600;}
+.ctrl label span{color:var(--orange-deep);font-size:15px;}
+input[type=range]{width:100%;-webkit-appearance:none;height:8px;border-radius:6px;
+  background:linear-gradient(90deg,var(--blue-light),var(--blue));outline:none;}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:26px;height:26px;
+  border-radius:50%;background:var(--orange);cursor:pointer;
+  box-shadow:0 2px 6px rgba(0,0,0,.3);border:3px solid #fff;}
+input[type=range]::-moz-range-thumb{width:26px;height:26px;border-radius:50%;
+  background:var(--orange);border:3px solid #fff;}
+
+/* 预设按钮 */
+.presets{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:6px;}
+button.preset{padding:11px 6px;border-radius:10px;border:1px solid #cfe0f0;
+  font-size:13px;background:#f4f9fe;color:var(--ink);cursor:pointer;font-weight:600;}
+button.preset:active{background:#dcecfb;}
+
+.readouts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px;}
+.ro{background:linear-gradient(135deg,#f4f9fe,#e7f1fb);border-radius:10px;
+  padding:10px 6px;text-align:center;border:1px solid #d7e9f8;}
+.ro .k{font-size:11px;color:var(--muted);}
+.ro .v{font-size:19px;font-weight:700;color:var(--blue-deep);}
+
+.tip{background:#fff7e6;border:1px solid #ffe0a3;border-radius:10px;padding:10px;
+  font-size:12.5px;color:#7a5a10;margin-top:10px;line-height:1.7;}
+.state-big{text-align:center;font-size:14px;font-weight:700;padding:9px;
+  border-radius:10px;margin-top:10px;line-height:1.4;}
+.legend{display:flex;gap:12px;flex-wrap:wrap;font-size:12px;margin-top:8px;color:var(--muted);}
+.legend i{display:inline-block;width:14px;height:4px;border-radius:2px;vertical-align:middle;margin-right:4px;}
+.app-badges{margin-top:10px;text-align:center;}
+.app-badge{display:inline-block;background:linear-gradient(135deg,var(--orange),var(--orange-deep));
+  color:#fff;font-size:11px;padding:4px 10px;border-radius:12px;margin:3px 2px 0 0;}
+
+/* 底部固定导航条（App 式） */
+.navbar{position:fixed;left:0;right:0;bottom:0;z-index:99;
+  max-width:520px;margin:0 auto;
+  display:flex;background:#fff;border-top:1px solid #dbe8f5;
+  box-shadow:0 -3px 14px rgba(27,79,138,.12);}
+.navbar .nav{flex:1;text-align:center;padding:9px 2px 8px;cursor:pointer;
+  color:var(--muted);font-size:11.5px;font-weight:600;transition:.2s;}
+.navbar .nav .ico{font-size:20px;display:block;margin-bottom:2px;}
+.navbar .nav.active{color:var(--blue);}
+.navbar .nav.active .ico{transform:scale(1.15);}
+</style>
+</head>
+<body>
+
+<h1>微波技术 · 第二章</h1>
+<div class="sub">均匀传输线理论 · 拖动滑块实时观察<br>反射系数 / 驻波比 / 输入阻抗 / 阻抗匹配</div>
+
+<!-- ===================== 面板① ===================== -->
+<div class="panel active" id="wave">
+  <div class="card">
+    <h3>电压波形与驻波包络</h3>
+    <canvas id="waveCanvas"></canvas>
+    <div class="legend">
+      <span><i style="background:#5aa0ec"></i>瞬时电压</span>
+      <span><i style="background:#f5a623"></i>驻波包络</span>
+    </div>
+    <div class="state-big" id="stateBox"></div>
+    <div class="readouts">
+      <div class="ro"><div class="k">反射系数 |Γ|</div><div class="v" id="gamma">0</div></div>
+      <div class="ro"><div class="k">驻波比 ρ</div><div class="v" id="vswr">1</div></div>
+      <div class="ro"><div class="k">回波损耗</div><div class="v" id="retloss">∞ dB</div></div>
+      <div class="ro"><div class="k">传输效率</div><div class="v" id="eff">100%</div></div>
+    </div>
+    <div class="app-badges">
+      <span class="app-badge">📡 Wi-Fi馈线</span>
+      <span class="app-badge">📶 5G射频</span>
+      <span class="app-badge">🛰️ 雷达</span>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>参数调节</h3>
+    <div class="ctrl"><label>特性阻抗 Z₀ (Ω) <span id="z0v">50</span></label>
+      <input type="range" id="z0" min="25" max="100" value="50" step="1"></div>
+    <div class="ctrl"><label>负载电阻 R_L (Ω) <span id="rlv">50</span></label>
+      <input type="range" id="rl" min="0" max="200" value="50" step="1"></div>
+    <div class="ctrl"><label>负载电抗 X_L (Ω) <span id="xlv">0</span></label>
+      <input type="range" id="xl" min="-150" max="150" value="0" step="1"></div>
+    <div class="ctrl"><label>频率 f (GHz) <span id="fv">2.4</span></label>
+      <input type="range" id="freq" min="0.5" max="6" value="2.4" step="0.1"></div>
+    <div class="ctrl"><label>线长 L (波长数) <span id="lenv">2.0</span></label>
+      <input type="range" id="len" min="0.5" max="4" value="2" step="0.1"></div>
+    <div class="presets">
+      <button class="preset" onclick="setLoad(50,0)">匹配·行波</button>
+      <button class="preset" onclick="setLoad(0,0)">短路·驻波</button>
+      <button class="preset" onclick="setLoad(200,0)">开路·驻波</button>
+      <button class="preset" onclick="setLoad(100,0)">纯阻失配</button>
+      <button class="preset" onclick="setLoad(50,80)">感性负载</button>
+      <button class="preset" onclick="setLoad(50,-80)">容性负载</button>
+    </div>
+    <div class="tip">
+      <b>公式：</b>Γ=(Z_L−Z₀)/(Z_L+Z₀)，ρ=(1+|Γ|)/(1−|Γ|)。<br>
+      ρ=1 → 完全匹配(行波)；ρ→∞ → 短路/开路(纯驻波)。<br>
+      失配越大，橙色包络起伏越明显！
+    </div>
+  </div>
+</div>
+
+<!-- ===================== 面板② ===================== -->
+<div class="panel" id="impedance">
+  <div class="card">
+    <h3>史密斯圆图 ＋ 阻抗指针</h3>
+    <canvas id="smithCanvas"></canvas>
+    <div class="readouts">
+      <div class="ro"><div class="k">Z_in 实部 R</div><div class="v" id="zinR">-</div></div>
+      <div class="ro"><div class="k">Z_in 虚部 X</div><div class="v" id="zinX">-</div></div>
+      <div class="ro"><div class="k">|Γ|</div><div class="v" id="gamma2">-</div></div>
+      <div class="ro"><div class="k">相位 ∠Γ</div><div class="v" id="phase2">-</div></div>
+    </div>
+  </div>
+  <div class="card">
+    <h3>参数调节</h3>
+    <div class="ctrl"><label>负载电阻 R_L (Ω) <span id="rl2v">100</span></label>
+      <input type="range" id="rl2" min="0" max="200" value="100" step="1"></div>
+    <div class="ctrl"><label>负载电抗 X_L (Ω) <span id="xl2v">50</span></label>
+      <input type="range" id="xl2" min="-150" max="150" value="50" step="1"></div>
+    <div class="ctrl"><label>观察点距负载 d (波长数) <span id="d2v">0.00</span></label>
+      <input type="range" id="d2" min="0" max="1" value="0" step="0.01"></div>
+    <div class="tip">
+      <b>输入阻抗随位置周期变化！</b><br>
+      Z_in(d)=Z₀·(Z_L+jZ₀tanβd)/(Z₀+jZ_L tanβd)<br>
+      每移动 <b>λ/4</b> 阻抗"翻转"，每 <b>λ/2</b> 复原。<br>
+      这是 <b>λ/4 阻抗变换器</b> 的理论基础。
+    </div>
+  </div>
+</div>
+
+<!-- ===================== 面板③ ===================== -->
+<div class="panel" id="match">
+  <div class="card">
+    <h3>λ/4 匹配电路 & 结果</h3>
+    <canvas id="matchCanvas"></canvas>
+    <div class="state-big" id="matchState"></div>
+    <div class="readouts">
+      <div class="ro"><div class="k">理论最优 Z₁</div><div class="v" id="optZ1">-</div></div>
+      <div class="ro"><div class="k">当前 |Γ_in|</div><div class="v" id="mgamma">-</div></div>
+      <div class="ro"><div class="k">当前 VSWR</div><div class="v" id="mvswr">-</div></div>
+      <div class="ro"><div class="k">反射功率占比</div><div class="v" id="mpow">-</div></div>
+    </div>
+    <div class="app-badges">
+      <span class="app-badge">🔧 天线匹配</span>
+      <span class="app-badge">⚡ 功放输出</span>
+      <span class="app-badge">📡 微带线</span>
+    </div>
+  </div>
+  <div class="card">
+    <h3>参数调节</h3>
+    <div class="ctrl"><label>源阻抗 Z₀ (Ω) <span id="mz0v">50</span></label>
+      <input type="range" id="mz0" min="25" max="100" value="50" step="1"></div>
+    <div class="ctrl"><label>负载电阻 R_L (Ω) <span id="mrlv">100</span></label>
+      <input type="range" id="mrl" min="10" max="300" value="100" step="1"></div>
+    <div class="ctrl"><label>变换段阻抗 Z₁ (Ω) <span id="mz1v">70.0</span></label>
+      <input type="range" id="mz1" min="20" max="150" value="70" step="0.5"></div>
+    <button class="preset" style="width:100%;background:linear-gradient(135deg,var(--orange),var(--orange-deep));color:#fff;font-size:14px;padding:12px;" onclick="autoMatch()">🎯 自动计算最佳 Z₁ = √(Z₀·R_L)</button>
+    <div class="tip">
+      <b>目标：</b>让输入端 |Γ|=0（完全匹配）。<br>
+      理论最优 Z₁=√(Z₀×R_L)。<br>
+      自己拖 Z₁ 试错，看"匹配度"变绿！
+    </div>
+  </div>
+</div>
+
+<!-- ===================== 底部导航 ===================== -->
+<div class="navbar">
+  <div class="nav active" data-tab="wave"><span class="ico">🌊</span>波与状态</div>
+  <div class="nav" data-tab="impedance"><span class="ico">🎯</span>输入阻抗</div>
+  <div class="nav" data-tab="match"><span class="ico">🔧</span>阻抗匹配</div>
+</div>
+
+<script>
+function $(id){return document.getElementById(id);}
+
+/* 底部导航切换 */
+const navs=document.querySelectorAll('.navbar .nav');
+navs.forEach(n=>n.onclick=()=>{
+  navs.forEach(x=>x.classList.remove('active'));
+  document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
+  n.classList.add('active');
+  $(n.dataset.tab).classList.add('active');
+  window.scrollTo(0,0);
+});
+
+/* 按屏幕宽度动态设置 canvas 尺寸：波形用 4:3，圆图/匹配用正方形不变形 */
+function setCanvasSize(cv,ratio){
+  const w=cv.clientWidth;
+  cv.width=w;
+  cv.height=Math.round(w*ratio);
+  cv.style.height=cv.height+'px';
+}
+
+/* ========== 面板① 波形 ========== */
+const wc=$('waveCanvas'), wctx=wc.getContext('2d');
+let tphase=0;
+function setLoad(r,x){$('rl').value=r;$('xl').value=x;syncWave();}
+function syncWave(){
+  $('z0v').textContent=$('z0').value;
+  $('rlv').textContent=$('rl').value;
+  $('xlv').textContent=$('xl').value;
+  $('fv').textContent=(+$('freq').value).toFixed(1);
+  $('lenv').textContent=(+$('len').value).toFixed(1);
+}
+['z0','rl','xl','freq','len'].forEach(id=>$(id).addEventListener('input',syncWave));
+
+function drawWave(){
+  setCanvasSize(wc,0.72);
+  const W=wc.width,H=wc.height;
+  wctx.clearRect(0,0,W,H);
+  const z0=+$('z0').value, rl=+$('rl').value, xl=+$('xl').value, len=+$('len').value;
+  const zr=rl-z0, zi=xl, dr=rl+z0, di=xl;
+  const den=dr*dr+di*di||1e-9;
+  const gr=(zr*dr+zi*di)/den, gi=(zi*dr-zr*di)/den;
+  const gmag=Math.hypot(gr,gi), gph=Math.atan2(gi,gr);
+  const vswr=(1+gmag)/(1-gmag||1e-9);
+  $('gamma').textContent=gmag.toFixed(3);
+  $('vswr').textContent=gmag>=0.999?'∞':vswr.toFixed(2);
+  $('retloss').textContent=gmag<1e-3?'∞ dB':(-20*Math.log10(gmag)).toFixed(1)+' dB';
+  $('eff').textContent=((1-gmag*gmag)*100).toFixed(1)+'%';
+  const sb=$('stateBox');
+  if(gmag<0.02){sb.textContent='✅ 行波：无反射，能量完全传输';sb.style.background='#e6f7ee';sb.style.color='#1e7d4a';}
+  else if(gmag>0.98){sb.textContent='🔴 纯驻波：全反射，能量送不到负载';sb.style.background='#fdeceb';sb.style.color='#c0392b';}
+  else{sb.textContent='🟡 行驻波：部分反射，存在驻波起伏';sb.style.background='#fff7e6';sb.style.color='#b8860b';}
+
+  const mid=H*0.5, amp=H*0.30, beta=2*Math.PI;
+  wctx.strokeStyle='rgba(255,255,255,.08)';wctx.lineWidth=1;
+  for(let i=0;i<=8;i++){let y=H*i/8;wctx.beginPath();wctx.moveTo(0,y);wctx.lineTo(W,y);wctx.stroke();}
+  wctx.fillStyle='rgba(245,166,35,.9)';wctx.fillRect(W-6,0,6,H);
+  wctx.fillStyle='#fff';wctx.font='12px sans-serif';
+  wctx.fillText('信号源',6,16);wctx.fillText('负载 Z_L',W-66,16);
+  function xToD(x){return (W-x)/W*len;}
+  function envAt(d){const ang=gph-2*beta*d;const re=1+gmag*Math.cos(ang),im=gmag*Math.sin(ang);return Math.hypot(re,im);}
+  let maxEnv=0;for(let x=0;x<=W;x+=4)maxEnv=Math.max(maxEnv,envAt(xToD(x)));maxEnv=maxEnv||1;
+  wctx.strokeStyle='#f5a623';wctx.lineWidth=2.5;
+  wctx.beginPath();for(let x=0;x<=W;x+=2){let e=envAt(xToD(x))/maxEnv;let y=mid-e*amp;x===0?wctx.moveTo(x,y):wctx.lineTo(x,y);}wctx.stroke();
+  wctx.beginPath();for(let x=0;x<=W;x+=2){let e=envAt(xToD(x))/maxEnv;let y=mid+e*amp;x===0?wctx.moveTo(x,y):wctx.lineTo(x,y);}wctx.stroke();
+  wctx.strokeStyle='#5aa0ec';wctx.lineWidth=2;
+  wctx.beginPath();
+  for(let x=0;x<=W;x+=2){let d=xToD(x);const v=Math.cos(beta*d+tphase)+gmag*Math.cos(-beta*d+gph+tphase);let y=mid-(v/maxEnv)*amp;x===0?wctx.moveTo(x,y):wctx.lineTo(x,y);}
+  wctx.stroke();
+  tphase+=0.08;
+}
+
+/* ========== 面板② 圆图 ========== */
+const sc=$('smithCanvas'), sctx=sc.getContext('2d');
+function syncImp(){$('rl2v').textContent=$('rl2').value;$('xl2v').textContent=$('xl2').value;$('d2v').textContent=(+$('d2').value).toFixed(2);}
+['rl2','xl2','d2'].forEach(id=>$(id).addEventListener('input',syncImp));
+function drawSmith(){
+  setCanvasSize(sc,1.0); // 正方形，圆不变形
+  const W=sc.width,H=sc.height,R=Math.min(W,H)/2-18,cx=W/2,cy=H/2;
+  sctx.clearRect(0,0,W,H);
+  sctx.strokeStyle='rgba(90,160,236,.5)';sctx.lineWidth=2;
+  sctx.beginPath();sctx.arc(cx,cy,R,0,7);sctx.stroke();
+  sctx.strokeStyle='rgba(255,255,255,.12)';sctx.lineWidth=1;
+  [0.25,0.5,0.75].forEach(g=>{sctx.beginPath();sctx.arc(cx,cy,R*g,0,7);sctx.stroke();});
+  sctx.beginPath();sctx.moveTo(cx-R,cy);sctx.lineTo(cx+R,cy);sctx.moveTo(cx,cy-R);sctx.lineTo(cx,cy+R);sctx.stroke();
+  sctx.fillStyle='rgba(255,255,255,.55)';sctx.font='11px sans-serif';
+  sctx.fillText('短路',cx-R+2,cy-6);sctx.fillText('开路',cx+R-30,cy-6);sctx.fillText('中心=匹配',cx-32,cy+16);
+  const z0=50, rl=+$('rl2').value, xl=+$('xl2').value, d=+$('d2').value;
+  const t=Math.tan(2*Math.PI*d);
+  const numR=rl, numI=xl+z0*t, denR=z0-xl*t, denI=rl*t;
+  const dd=denR*denR+denI*denI||1e-9;
+  const zinR=z0*(numR*denR+numI*denI)/dd, zinI=z0*(numI*denR-numR*denI)/dd;
+  const ar=zinR-z0, ai=zinI, br=zinR+z0, bi=zinI, bb=br*br+bi*bi||1e-9;
+  const gr=(ar*br+ai*bi)/bb, gi=(ai*br-ar*bi)/bb;
+  const gmag=Math.hypot(gr,gi), gph=Math.atan2(gi,gr);
+  const arL=rl-z0, aiL=xl, brL=rl+z0, biL=xl, bbL=brL*brL+biL*biL||1e-9;
+  const grL=(arL*brL+aiL*biL)/bbL, giL=(aiL*brL-arL*biL)/bbL;
+  const gmagL=Math.hypot(grL,giL);
+  sctx.strokeStyle='rgba(245,166,35,.4)';sctx.lineWidth=1.5;
+  sctx.beginPath();sctx.arc(cx,cy,R*gmagL,0,7);sctx.stroke();
+  const px=cx+gr*R, py=cy-gi*R;
+  sctx.strokeStyle='rgba(245,166,35,.6)';sctx.lineWidth=2;
+  sctx.beginPath();sctx.moveTo(cx,cy);sctx.lineTo(px,py);sctx.stroke();
+  sctx.fillStyle='#f5a623';sctx.beginPath();sctx.arc(px,py,8,0,7);sctx.fill();
+  sctx.strokeStyle='#fff';sctx.lineWidth=2;sctx.stroke();
+  $('zinR').textContent=zinR.toFixed(1)+' Ω';
+  $('zinX').textContent=(zinI>=0?'+':'')+zinI.toFixed(1)+' Ω';
+  $('gamma2').textContent=gmag.toFixed(3);
+  $('phase2').textContent=(gph*180/Math.PI).toFixed(0)+'°';
+}
+
+/* ========== 面板③ 匹配 ========== */
+const mc=$('matchCanvas'), mctx=mc.getContext('2d');
+function syncMatch(){$('mz0v').textContent=$('mz0').value;$('mrlv').textContent=$('mrl').value;$('mz1v').textContent=(+$('mz1').value).toFixed(1);}
+['mz0','mrl','mz1'].forEach(id=>$(id).addEventListener('input',syncMatch));
+function autoMatch(){const z0=+$('mz0').value, rl=+$('mrl').value;$('mz1').value=Math.sqrt(z0*rl).toFixed(1);syncMatch();}
+function drawMatch(){
+  setCanvasSize(mc,0.55);
+  const W=mc.width,H=mc.height;
+  mctx.clearRect(0,0,W,H);
+  const z0=+$('mz0').value, rl=+$('mrl').value, z1=+$('mz1').value;
+  const optZ1=Math.sqrt(z0*rl), zin=z1*z1/rl;
+  const gr=(zin-z0)/(zin+z0), gmag=Math.abs(gr);
+  const vswr=(1+gmag)/(1-gmag||1e-9);
+  $('optZ1').textContent=optZ1.toFixed(1)+' Ω';
+  $('mgamma').textContent=gmag.toFixed(3);
+  $('mvswr').textContent=vswr.toFixed(2);
+  $('mpow').textContent=(gmag*gmag*100).toFixed(1)+'%';
+  const ms=$('matchState');
+  if(gmag<0.02){ms.textContent='✅ 完美匹配！反射几乎为零';ms.style.background='#e6f7ee';ms.style.color='#1e7d4a';}
+  else if(gmag<0.1){ms.textContent='🟢 良好匹配 (VSWR<1.2)';ms.style.background='#eef9f1';ms.style.color='#2c8f56';}
+  else if(gmag<0.3){ms.textContent='🟡 尚可，继续微调 Z₁';ms.style.background='#fff7e6';ms.style.color='#b8860b';}
+  else{ms.textContent='🔴 失配严重，试试自动计算';ms.style.background='#fdeceb';ms.style.color='#c0392b';}
+  const y=H*0.5;
+  mctx.strokeStyle='#5aa0ec';mctx.lineWidth=3;
+  mctx.beginPath();mctx.moveTo(20,y);mctx.lineTo(W*0.3,y);mctx.stroke();
+  const good=Math.max(0,1-Math.abs(z1-optZ1)/optZ1);
+  mctx.fillStyle=`rgba(245,166,35,${0.4+0.6*good})`;
+  mctx.fillRect(W*0.3,y-14,W*0.4,28);
+  mctx.strokeStyle='#fff';mctx.lineWidth=2;mctx.strokeRect(W*0.3,y-14,W*0.4,28);
+  mctx.strokeStyle='#5aa0ec';mctx.lineWidth=3;
+  mctx.beginPath();mctx.moveTo(W*0.7,y);mctx.lineTo(W*0.85,y);mctx.stroke();
+  mctx.fillStyle='#e2453a';mctx.beginPath();mctx.arc(W*0.88,y,15,0,7);mctx.fill();
+  mctx.fillStyle='#fff';mctx.font='12px sans-serif';
+  mctx.fillText('Z₀='+z0+'Ω',W*0.1,y-22);
+  mctx.fillText('λ/4段 Z₁='+z1+'Ω',W*0.33,y-22);
+  mctx.fillText('R_L='+rl+'Ω',W*0.78,y-22);
+  mctx.fillText('输入 Z_in='+zin.toFixed(1)+'Ω',W*0.3,y+38);
+}
+
+/* ---------- 主循环 ---------- */
+function loop(){
+  const active=document.querySelector('.navbar .nav.active').dataset.tab;
+  if(active==='wave')drawWave();
+  else if(active==='impedance')drawSmith();
+  else if(active==='match')drawMatch();
+  requestAnimationFrame(loop);
+}
+window.addEventListener('resize',()=>{});
+syncWave();syncImp();syncMatch();loop();
+</script>
+</body>
+</html>

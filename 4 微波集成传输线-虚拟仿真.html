@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>微波技术 第4章 微波集成传输线 · 虚拟仿真</title>
+<style>
+  :root{
+    --bg1:#0a1e3f; --bg2:#123a6b; --panel:rgba(18,58,107,.55);
+    --blue:#2f8fff; --blue2:#38bdf8; --red:#e23b3b; --gold:#ffc93c;
+    --txt:#eaf3ff; --muted:#9fc0e8; --line:rgba(120,180,255,.25);
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  body{
+    font-family:"Microsoft YaHei","Segoe UI",sans-serif; color:var(--txt);
+    background:radial-gradient(1200px 700px at 70% -10%, #1b4c8a 0%, var(--bg1) 55%, #061530 100%);
+    min-height:100vh; padding:18px;
+  }
+  header{text-align:center; margin-bottom:14px;}
+  header h1{font-size:26px; letter-spacing:2px; text-shadow:0 2px 12px rgba(56,189,248,.4);}
+  header p{color:var(--muted); margin-top:6px; font-size:14px;}
+  .tabs{display:flex; gap:10px; justify-content:center; flex-wrap:wrap; margin:16px 0;}
+  .tab{
+    padding:10px 22px; border-radius:30px; cursor:pointer; font-size:15px;
+    background:var(--panel); border:1px solid var(--line); transition:.25s; user-select:none;
+  }
+  .tab:hover{border-color:var(--blue2); transform:translateY(-2px);}
+  .tab.active{background:linear-gradient(135deg,var(--blue),var(--blue2)); color:#02132b; font-weight:bold; box-shadow:0 6px 18px rgba(56,189,248,.45);}
+  .view{display:none; animation:fade .4s;}
+  .view.active{display:block;}
+  @keyframes fade{from{opacity:0; transform:translateY(8px);} to{opacity:1; transform:none;}}
+  .grid{display:grid; grid-template-columns:340px 1fr; gap:18px;}
+  @media(max-width:900px){.grid{grid-template-columns:1fr;}}
+  .card{background:var(--panel); border:1px solid var(--line); border-radius:16px; padding:18px; backdrop-filter:blur(6px);}
+  .card h3{color:var(--gold); font-size:16px; margin-bottom:12px; border-left:4px solid var(--gold); padding-left:8px;}
+  .ctrl{margin-bottom:16px;}
+  .ctrl label{display:flex; justify-content:space-between; font-size:13px; color:var(--muted); margin-bottom:6px;}
+  .ctrl label b{color:var(--blue2);}
+  input[type=range]{width:100%; -webkit-appearance:none; height:6px; border-radius:6px; background:linear-gradient(90deg,var(--blue),var(--blue2)); outline:none;}
+  input[type=range]::-webkit-slider-thumb{-webkit-appearance:none; width:22px; height:22px; border-radius:50%; background:var(--gold); cursor:pointer; box-shadow:0 0 8px var(--gold);}
+  select{width:100%; padding:8px; border-radius:8px; background:#0e2c55; color:var(--txt); border:1px solid var(--line);}
+  canvas{width:100%; height:auto; background:linear-gradient(160deg,#0c2c58,#081a38); border-radius:12px; display:block;}
+  .out{display:grid; grid-template-columns:repeat(auto-fit,minmax(120px,1fr)); gap:12px; margin-top:14px;}
+  .metric{background:rgba(10,30,63,.7); border:1px solid var(--line); border-radius:12px; padding:12px; text-align:center;}
+  .metric .v{font-size:22px; font-weight:bold; color:var(--gold);}
+  .metric .k{font-size:12px; color:var(--muted); margin-top:4px;}
+  .note{font-size:12.5px; line-height:1.7; color:var(--muted); margin-top:12px; background:rgba(255,201,60,.08); border:1px solid rgba(255,201,60,.25); border-radius:10px; padding:12px;}
+  .app{display:flex; gap:8px; flex-wrap:wrap; margin-top:10px;}
+  .app span{font-size:12px; padding:4px 10px; border-radius:20px; background:rgba(47,143,255,.2); border:1px solid var(--line);}
+  .btn{width:100%; margin-top:6px; padding:12px; border:none; border-radius:12px; cursor:pointer; font-size:15px; font-weight:bold;
+    background:linear-gradient(135deg,var(--gold),#ff9f1c); color:#3a2400; box-shadow:0 6px 16px rgba(255,201,60,.4); transition:.2s;}
+  .btn:hover{transform:translateY(-2px); box-shadow:0 8px 22px rgba(255,201,60,.6);}
+  .btn:active{transform:translateY(0);}
+  /* 竖屏提示条 */
+  #rotate{display:none; position:fixed; left:0;right:0;top:0; z-index:99;
+    background:linear-gradient(90deg,var(--gold),#ff9f1c); color:#3a2400; text-align:center;
+    font-size:13px; font-weight:bold; padding:8px; box-shadow:0 3px 10px rgba(0,0,0,.4);}
+  @media(max-width:820px) and (orientation:portrait){ #rotate{display:block;} body{padding-top:44px;} }
+</style>
+</head>
+<body>
+<div id="rotate">📱 建议将手机<b>横屏</b>使用，场分布可视化效果更佳</div>
+<header>
+  <h1>微波技术 · 第4章 微波集成传输线 虚拟仿真</h1>
+  <p>平面传输线 / 介质波导 / 光纤 —— 拖动滑块自由试错，实时观察原理与工程指标</p>
+</header>
+
+<div class="tabs">
+  <div class="tab active" data-v="mstrip">① 微带线设计器</div>
+  <div class="tab" data-v="couple">② 耦合微带线</div>
+  <div class="tab" data-v="fiber">③ 光纤传输</div>
+</div>
+
+<!-- ========== 微带线 ========== -->
+<div class="view active" id="mstrip">
+  <div class="grid">
+    <div class="card">
+      <h3>参数调节</h3>
+      <div class="ctrl"><label>介质相对介电常数 εr <b id="m_er_v">4.4</b></label><input type="range" id="m_er" min="1" max="12" step="0.1" value="4.4"><small style="color:var(--muted);font-size:11px">1=空气 · 4.4=FR4 · 9.8=氧化铝 · 10.2=罗杰斯</small></div>
+      <div class="ctrl"><label>基板厚度 h (mm) <b id="m_h_v">1.0</b></label><input type="range" id="m_h" min="0.2" max="3" step="0.05" value="1.0"></div>
+      <div class="ctrl"><label>导带宽度 W (mm) <b id="m_w_v">2.0</b></label><input type="range" id="m_w" min="0.1" max="8" step="0.05" value="2.0"></div>
+      <div class="ctrl"><label>工作频率 f (GHz) <b id="m_f_v">2.4</b></label><input type="range" id="m_f" min="0.5" max="30" step="0.1" value="2.4"></div>
+      <button class="btn" id="autoBtn">⚡ 一键自动设计 50Ω（自动调 W）</button>
+      <div class="note">
+        <b>设计逻辑：</b>选好板材（εr、h）后，点按钮程序自动搜索导带宽度 W，使特性阻抗逼近 50Ω。<br>
+        εr 越大，红色电场越集中于基板，波传得越慢。
+      </div>
+      <div class="app">
+        <span>手机PCB天线馈线</span><span>WiFi 2.4G模块</span><span>雷达T/R组件</span><span>卫星低噪放</span>
+      </div>
+    </div>
+    <div class="card">
+      <h3>横截面场分布可视化</h3>
+      <canvas id="cv_m" width="720" height="360"></canvas>
+      <div class="out">
+        <div class="metric"><div class="v" id="o_z0">--</div><div class="k">特性阻抗 Z₀ (Ω)</div></div>
+        <div class="metric"><div class="v" id="o_eff">--</div><div class="k">有效介电常数 εeff</div></div>
+        <div class="metric"><div class="v" id="o_lg">--</div><div class="k">波导波长 λg (mm)</div></div>
+        <div class="metric"><div class="v" id="o_match">--</div><div class="k">与50Ω偏差</div></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ========== 耦合微带线 ========== -->
+<div class="view" id="couple">
+  <div class="grid">
+    <div class="card">
+      <h3>参数调节</h3>
+      <div class="ctrl"><label>介质 εr <b id="c_er_v">4.4</b></label><input type="range" id="c_er" min="1" max="12" step="0.1" value="4.4"></div>
+      <div class="ctrl"><label>基板厚度 h (mm) <b id="c_h_v">1.0</b></label><input type="range" id="c_h" min="0.2" max="3" step="0.05" value="1.0"></div>
+      <div class="ctrl"><label>线宽 W (mm) <b id="c_w_v">1.5</b></label><input type="range" id="c_w" min="0.2" max="6" step="0.05" value="1.5"></div>
+      <div class="ctrl"><label>间距 S (mm) <b id="c_s_v">0.5</b></label><input type="range" id="c_s" min="0.05" max="4" step="0.05" value="0.5"></div>
+      <div class="note">
+        两条平行微带线因电磁场相互交叠而<b>耦合</b>。间距 S 越小耦合越强。<br>
+        奇模/偶模阻抗差异是<b>定向耦合器、滤波器</b>的设计基础。
+      </div>
+      <div class="app"><span>定向耦合器</span><span>平行耦合滤波器</span><span>功分器</span></div>
+    </div>
+    <div class="card">
+      <h3>奇模 / 偶模场分布</h3>
+      <canvas id="cv_c" width="720" height="360"></canvas>
+      <div class="out">
+        <div class="metric"><div class="v" id="o_ze">--</div><div class="k">偶模阻抗 Z0e (Ω)</div></div>
+        <div class="metric"><div class="v" id="o_zo">--</div><div class="k">奇模阻抗 Z0o (Ω)</div></div>
+        <div class="metric"><div class="v" id="o_k">--</div><div class="k">耦合系数 k (dB)</div></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ========== 光纤 ========== -->
+<div class="view" id="fiber">
+  <div class="grid">
+    <div class="card">
+      <h3>参数调节</h3>
+      <div class="ctrl"><label>纤芯折射率 n₁ <b id="f_n1_v">1.470</b></label><input type="range" id="f_n1" min="1.44" max="1.50" step="0.001" value="1.470"></div>
+      <div class="ctrl"><label>包层折射率 n₂ <b id="f_n2_v">1.457</b></label><input type="range" id="f_n2" min="1.43" max="1.499" step="0.001" value="1.457"></div>
+      <div class="ctrl"><label>纤芯半径 a (μm) <b id="f_a_v">4.5</b></label><input type="range" id="f_a" min="1" max="30" step="0.5" value="4.5"></div>
+      <div class="ctrl"><label>波长 λ (nm) <b id="f_l_v">1550</b></label><input type="range" id="f_l" min="800" max="1650" step="10" value="1550"></div>
+      <div class="ctrl"><label>入射角 θ (°) <b id="f_th_v">10</b></label><input type="range" id="f_th" min="0" max="30" step="0.5" value="10"></div>
+      <div class="note">
+        <b>全反射</b>是光纤导波的核心：n₁&gt;n₂ 时光在芯-包界面反复反射前进。<br>
+        归一化频率 V&lt;2.405 → <b>单模</b>，否则多模。观察光线在纤芯内的传播轨迹。
+      </div>
+      <div class="app"><span>骨干网通信</span><span>数据中心</span><span>光纤传感</span><span>FTTH入户</span></div>
+    </div>
+    <div class="card">
+      <h3>光纤纵向传播可视化</h3>
+      <canvas id="cv_f" width="720" height="360"></canvas>
+      <div class="out">
+        <div class="metric"><div class="v" id="o_na">--</div><div class="k">数值孔径 NA</div></div>
+        <div class="metric"><div class="v" id="o_amax">--</div><div class="k">最大接收角 (°)</div></div>
+        <div class="metric"><div class="v" id="o_v">--</div><div class="k">归一化频率 V</div></div>
+        <div class="metric"><div class="v" id="o_mode">--</div><div class="k">工作模式</div></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const $=id=>document.getElementById(id);
+document.querySelectorAll('.tab').forEach(t=>{
+  t.onclick=()=>{
+    document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));
+    document.querySelectorAll('.view').forEach(x=>x.classList.remove('active'));
+    t.classList.add('active'); $(t.dataset.v).classList.add('active');
+  };
+});
+function bind(id,vid,fn,fmt){const e=$(id);e.oninput=()=>{$(vid).textContent=fmt?fmt(e.value):e.value;fn();};}
+
+/* ---- 微带线核心计算：给定 W/h/er 返回 Z0/eeff ---- */
+function calcMS(er,h,W){
+  const u=W/h;
+  const eeff=(er+1)/2 + (er-1)/2 * Math.pow(1+12/u,-0.5);
+  let Z0;
+  if(u<=1){ Z0 = 60/Math.sqrt(eeff)*Math.log(8/u + u/4); }
+  else{ Z0 = 120*Math.PI/(Math.sqrt(eeff)*(u+1.393+0.667*Math.log(u+1.444))); }
+  return {Z0,eeff};
+}
+
+function microstrip(){
+  const er=+$('m_er').value, h=+$('m_h').value, W=+$('m_w').value, f=+$('m_f').value;
+  const {Z0,eeff}=calcMS(er,h,W);
+  const c=299.792458;
+  const lg = c/(f*Math.sqrt(eeff));
+  $('o_z0').textContent=Z0.toFixed(1);
+  $('o_eff').textContent=eeff.toFixed(2);
+  $('o_lg').textContent=lg.toFixed(1);
+  const dev=Math.abs(Z0-50);
+  const md=$('o_match'); md.textContent=(dev<1.5?'✔ ':'')+dev.toFixed(1)+'Ω';
+  md.style.color = dev<1.5?'#5dff9b':(dev<8?'var(--gold)':'var(--red)');
+  drawMS(er,h,W);
+}
+
+/* ---- 一键自动设计50Ω：固定 er,h，二分搜索 W ---- */
+function autoDesign(){
+  const er=+$('m_er').value, h=+$('m_h').value;
+  const wmin=0.1, wmax=8; // 与滑块范围一致
+  let lo=wmin, hi=wmax, best=lo;
+  // Z0 随 W 单调递减（W越宽阻抗越低）
+  for(let i=0;i<40;i++){
+    const mid=(lo+hi)/2;
+    const {Z0}=calcMS(er,h,mid);
+    if(Z0>50) lo=mid; else hi=mid; // Z0偏高说明W太窄，需增大W
+    best=mid;
+  }
+  const target=+best.toFixed(2);
+  const check=calcMS(er,h,target).Z0;
+  // 若目标阻抗在当前板材下无法达到50Ω(超出W范围)，提示
+  const w0=calcMS(er,h,wmin).Z0, w1=calcMS(er,h,wmax).Z0;
+  const slider=$('m_w');
+  if(50>w0 || 50<w1){
+    alert('当前板材(εr='+er.toFixed(1)+', h='+h+'mm)在 W=0.1~8mm 范围内\n无法精确达到50Ω，已给出最接近值 W='+target+'mm。\n请尝试更换εr或调整基板厚度h。');
+  }
+  // 动画滑动到目标
+  let cur=+slider.value;
+  const step=(target-cur)/20;
+  let n=0;
+  const timer=setInterval(()=>{
+    cur+=step; n++;
+    if(n>=20){cur=target; clearInterval(timer);}
+    slider.value=cur.toFixed(2);
+    $('m_w_v').textContent=(+slider.value).toFixed(2);
+    microstrip();
+  },25);
+}
+
+function drawMS(er,h,W){
+  const cv=$('cv_m'),g=cv.getContext('2d'),Wd=cv.width,H=cv.height;
+  g.clearRect(0,0,Wd,H);
+  const grd=g.createLinearGradient(0,0,0,H); grd.addColorStop(0,'#0c2c58'); grd.addColorStop(1,'#061a38');
+  g.fillStyle=grd; g.fillRect(0,0,Wd,H);
+  const cx=Wd/2, subTop=H*0.45, subBot=H*0.8;
+  const shade=Math.min(1,(er-1)/11);
+  g.fillStyle=`rgba(47,143,255,${0.15+shade*0.35})`;
+  g.fillRect(60,subTop,Wd-120,subBot-subTop);
+  g.strokeStyle='rgba(120,180,255,.4)'; g.strokeRect(60,subTop,Wd-120,subBot-subTop);
+  g.fillStyle='#ffc93c'; g.fillRect(60,subBot,Wd-120,10);
+  const wpx=Math.max(12,W*22);
+  g.fillStyle='#ffc93c'; g.fillRect(cx-wpx/2,subTop-10,wpx,10);
+  g.strokeStyle='rgba(226,59,59,.85)'; g.lineWidth=1.6;
+  const N=9;
+  for(let i=0;i<N;i++){
+    const sx=cx-wpx/2 + wpx*i/(N-1);
+    g.beginPath(); g.moveTo(sx,subTop-8);
+    const spread=(i/(N-1)-0.5)*wpx*1.8;
+    g.bezierCurveTo(sx,subTop+20, cx+spread,subBot-15, cx+spread,subBot);
+    g.stroke();
+    g.fillStyle='rgba(226,59,59,.9)';
+    g.beginPath(); g.arc(cx+spread,subBot-2,3,0,7); g.fill();
+  }
+  g.strokeStyle='rgba(56,189,248,.5)'; g.lineWidth=1.2;
+  for(let r=16;r<70;r+=14){
+    g.beginPath(); g.ellipse(cx,subTop-5,r*1.3,r,0,Math.PI*1.05,Math.PI*1.95); g.stroke();
+  }
+  g.fillStyle='#eaf3ff'; g.font='13px Microsoft YaHei';
+  g.fillText('导带 W',cx-18,subTop-16);
+  g.fillText('介质基板 εr='+er.toFixed(1),Wd-260,subTop+ (subBot-subTop)/2);
+  g.fillText('接地板',70,subBot+24);
+  g.fillStyle='#e23b3b'; g.fillText('■ 电场 E',75,30);
+  g.fillStyle='#38bdf8'; g.fillText('■ 磁场 H',160,30);
+}
+
+/* ================= 耦合微带线 ================= */
+function couple(){
+  const er=+$('c_er').value,h=+$('c_h').value,W=+$('c_w').value,S=+$('c_s').value;
+  const {Z0:Zs}=calcMS(er,h,W);
+  const cf=Math.exp(-1.2*S/h);
+  const Z0e=Zs*(1+0.5*cf);
+  const Z0o=Zs*(1-0.45*cf);
+  const k=(Z0e-Z0o)/(Z0e+Z0o);
+  $('o_ze').textContent=Z0e.toFixed(1);
+  $('o_zo').textContent=Z0o.toFixed(1);
+  $('o_k').textContent=(20*Math.log10(Math.max(k,1e-4))).toFixed(1);
+  drawCouple(er,h,W,S);
+}
+function drawCouple(er,h,W,S){
+  const cv=$('cv_c'),g=cv.getContext('2d'),Wd=cv.width,H=cv.height;
+  g.clearRect(0,0,Wd,H);
+  const grd=g.createLinearGradient(0,0,0,H);grd.addColorStop(0,'#0c2c58');grd.addColorStop(1,'#061a38');
+  g.fillStyle=grd;g.fillRect(0,0,Wd,H);
+  const subTop=H*0.5,subBot=H*0.82,cx=Wd/2;
+  const shade=Math.min(1,(er-1)/11);
+  g.fillStyle=`rgba(47,143,255,${0.15+shade*0.35})`;g.fillRect(40,subTop,Wd-80,subBot-subTop);
+  g.strokeStyle='rgba(120,180,255,.4)';g.strokeRect(40,subTop,Wd-80,subBot-subTop);
+  g.fillStyle='#ffc93c';g.fillRect(40,subBot,Wd-80,10);
+  const wpx=Math.max(10,W*20),spx=Math.max(6,S*20);
+  const l1=cx-spx/2-wpx, r1=cx-spx/2, l2=cx+spx/2, r2=cx+spx/2+wpx;
+  g.fillStyle='#ffc93c';g.fillRect(l1,subTop-9,wpx,9);g.fillRect(l2,subTop-9,wpx,9);
+  g.strokeStyle='rgba(226,59,59,.85)';g.lineWidth=1.6;
+  [[l1,r1],[l2,r2]].forEach(seg=>{
+    const c0=(seg[0]+seg[1])/2;
+    for(let i=0;i<5;i++){const sx=seg[0]+ (seg[1]-seg[0])*i/4;const sp=(i/4-0.5)*wpx*1.5;
+      g.beginPath();g.moveTo(sx,subTop-7);g.bezierCurveTo(sx,subTop+15,c0+sp,subBot-12,c0+sp,subBot);g.stroke();}
+  });
+  const cf=Math.exp(-1.2*S/h);
+  g.strokeStyle=`rgba(255,201,60,${0.3+cf*0.6})`;g.lineWidth=1.4+cf*2;
+  g.beginPath();g.moveTo(r1,subTop-6);g.bezierCurveTo(cx,subTop-30,cx,subTop-30,l2,subTop-6);g.stroke();
+  g.fillStyle='#eaf3ff';g.font='13px Microsoft YaHei';
+  g.fillText('线1',l1+wpx/2-8,subTop-14);g.fillText('线2',l2+wpx/2-8,subTop-14);
+  g.fillStyle='#ffc93c';g.fillText('间隙耦合场 (S越小越强)',cx-70,subTop-40);
+}
+
+/* ================= 光纤 ================= */
+function fiber(){
+  const n1=+$('f_n1').value,n2=+$('f_n2').value,a=+$('f_a').value,l=+$('f_l').value/1000,th=+$('f_th').value;
+  const NA=Math.sqrt(Math.max(n1*n1-n2*n2,0));
+  const amax=Math.asin(Math.min(NA,1))*180/Math.PI;
+  const V=2*Math.PI*a/l*NA;
+  $('o_na').textContent=NA.toFixed(3);
+  $('o_amax').textContent=amax.toFixed(1);
+  $('o_v').textContent=V.toFixed(2);
+  const md=$('o_mode');
+  if(V<2.405){md.textContent='单模';md.style.color='#5dff9b';}
+  else{md.textContent='多模';md.style.color='var(--gold)';}
+  drawFiber(n1,n2,a,th,amax,V);
+}
+function drawFiber(n1,n2,a,thDeg,amax,V){
+  const cv=$('cv_f'),g=cv.getContext('2d'),Wd=cv.width,H=cv.height;
+  g.clearRect(0,0,Wd,H);
+  const grd=g.createLinearGradient(0,0,0,H);grd.addColorStop(0,'#0c2c58');grd.addColorStop(1,'#061a38');
+  g.fillStyle=grd;g.fillRect(0,0,Wd,H);
+  const cy=H/2, core=Math.min(H*0.35,a*6);
+  g.fillStyle='rgba(47,143,255,.18)';g.fillRect(0,cy-core*1.8,Wd,core*3.6);
+  g.fillStyle='rgba(56,189,248,.30)';g.fillRect(0,cy-core,Wd,core*2);
+  g.strokeStyle='rgba(120,180,255,.5)';
+  g.beginPath();g.moveTo(0,cy-core);g.lineTo(Wd,cy-core);g.moveTo(0,cy+core);g.lineTo(Wd,cy+core);g.stroke();
+  g.fillStyle='#eaf3ff';g.font='13px Microsoft YaHei';
+  g.fillText('包层 n₂',12,cy-core*1.55);g.fillText('纤芯 n₁',12,cy-core+18);
+  const guided = thDeg<=amax;
+  const rad=thDeg*Math.PI/180;
+  const inAng=Math.min(rad*0.9, core/120);
+  let x=0,y=cy,dir=1;
+  const slope=Math.tan(inAng+ (guided?rad*0.3:rad*0.9));
+  g.lineWidth=2.4;
+  g.strokeStyle=guided?'#ffc93c':'#e23b3b';
+  g.beginPath();g.moveTo(x,y);
+  while(x<Wd){
+    const dyTop = dir>0 ? (cy+core-y) : (y-(cy-core));
+    const dx = dyTop/slope;
+    let nx=x+dx, ny= dir>0?cy+core:cy-core;
+    if(nx>Wd){ny=y+dir*slope*(Wd-x);nx=Wd;}
+    g.lineTo(nx,ny);
+    if(!guided){
+      g.stroke();
+      g.strokeStyle='rgba(226,59,59,.5)';g.setLineDash([4,4]);
+      g.beginPath();g.moveTo(nx,ny);g.lineTo(nx+30,ny+dir*40);g.stroke();g.setLineDash([]);
+      g.strokeStyle='#e23b3b';g.beginPath();g.moveTo(nx,ny);
+    }
+    x=nx;y=ny;dir=-dir;
+    if(x>=Wd)break;
+  }
+  g.stroke();
+  g.strokeStyle='rgba(255,201,60,.4)';g.setLineDash([3,3]);
+  g.beginPath();g.moveTo(0,cy);g.lineTo(70,cy-70*Math.tan(amax*Math.PI/180));
+  g.moveTo(0,cy);g.lineTo(70,cy+70*Math.tan(amax*Math.PI/180));g.stroke();g.setLineDash([]);
+  g.fillStyle=guided?'#5dff9b':'#e23b3b';g.font='bold 14px Microsoft YaHei';
+  g.fillText(guided?'✔ 满足全反射 · 光被束缚传输':'✘ 超出接收锥角 · 光能量泄漏',Wd/2-120,30);
+  g.fillStyle= V<2.405?'#5dff9b':'#ffc93c';
+  g.fillText(V<2.405?'单模传输 (V<2.405)':'多模传输 (V≥2.405)',Wd/2-70,H-16);
+}
+
+/* ---------- 绑定 ---------- */
+[['m_er','m_er_v',microstrip,v=>(+v).toFixed(1)],['m_h','m_h_v',microstrip,v=>(+v).toFixed(2)],
+ ['m_w','m_w_v',microstrip,v=>(+v).toFixed(2)],['m_f','m_f_v',microstrip,v=>(+v).toFixed(1)],
+ ['c_er','c_er_v',couple,v=>(+v).toFixed(1)],['c_h','c_h_v',couple,v=>(+v).toFixed(2)],
+ ['c_w','c_w_v',couple,v=>(+v).toFixed(2)],['c_s','c_s_v',couple,v=>(+v).toFixed(2)],
+ ['f_n1','f_n1_v',fiber,v=>(+v).toFixed(3)],['f_n2','f_n2_v',fiber,v=>(+v).toFixed(3)],
+ ['f_a','f_a_v',fiber,v=>(+v).toFixed(1)],['f_l','f_l_v',fiber,v=>v],['f_th','f_th_v',fiber,v=>(+v).toFixed(1)]
+].forEach(a=>bind(...a));
+
+$('autoBtn').onclick=autoDesign;
+
+microstrip();couple();fiber();
+</script>
+</body>
+</html>

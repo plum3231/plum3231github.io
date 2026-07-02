@@ -1,0 +1,498 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>微波技术·第8章 虚拟仿真(竖屏版)</title>
+<style>
+  :root{
+    --bg1:#0a1a35; --panel:rgba(16,42,82,0.6); --panel2:rgba(20,55,105,0.8);
+    --cyan:#38e1ff; --blue:#2a6df5; --gold:#ffce54; --red:#ff5b5b; --green:#4be08b;
+    --txt:#dbe9ff; --txt2:#9fc0e8; --line:rgba(90,160,255,0.28);
+  }
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+  html,body{width:100%;overflow-x:hidden}
+  body{
+    font-family:"Microsoft YaHei","Segoe UI",Arial,sans-serif;color:var(--txt);
+    background:radial-gradient(600px 500px at 30% -5%,#12336a 0%,var(--bg1) 55%),
+               linear-gradient(180deg,var(--bg1),#06122a);
+    min-height:100vh;padding-bottom:30px;-webkit-text-size-adjust:100%;
+  }
+  header{
+    padding:14px 16px;display:flex;align-items:center;gap:12px;
+    background:linear-gradient(90deg,rgba(20,60,120,.6),rgba(10,30,70,.2));
+    border-bottom:1px solid var(--line);position:sticky;top:0;z-index:50;backdrop-filter:blur(6px);
+  }
+  header .logo{width:38px;height:38px;border-radius:10px;flex:0 0 auto;
+    background:linear-gradient(135deg,var(--cyan),var(--blue));
+    display:flex;align-items:center;justify-content:center;font-size:20px;
+    box-shadow:0 0 14px rgba(56,225,255,.6);}
+  header h1{font-size:15px;font-weight:700;line-height:1.3}
+  header h1 span{color:var(--cyan)}
+  header .sub{font-size:10px;color:var(--txt2);margin-top:2px}
+
+  .tabs{display:flex;gap:8px;padding:12px 16px 4px;overflow-x:auto;
+    -webkit-overflow-scrolling:touch;scrollbar-width:none;}
+  .tabs::-webkit-scrollbar{display:none}
+  .tab{flex:0 0 auto;padding:10px 14px;border-radius:10px;cursor:pointer;
+    background:var(--panel);border:1px solid var(--line);
+    font-size:13px;color:var(--txt2);white-space:nowrap;}
+  .tab.active{background:linear-gradient(180deg,rgba(56,225,255,.25),var(--panel2));
+    color:#fff;border-color:var(--cyan);box-shadow:0 0 12px rgba(56,225,255,.3)}
+
+  .wrap{padding:12px 16px}
+  .view{display:none}
+  .view.active{display:block;animation:fade .35s}
+  @keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1}}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;
+    padding:16px;margin-bottom:14px;backdrop-filter:blur(6px);
+    box-shadow:0 6px 20px rgba(0,20,60,.35);}
+  h2.section{font-size:15px;margin-bottom:6px;color:#fff;display:flex;align-items:center;gap:8px}
+  h2.section::before{content:"";width:5px;height:16px;
+    background:linear-gradient(var(--cyan),var(--blue));border-radius:3px;box-shadow:0 0 8px var(--cyan)}
+  .desc{font-size:12px;color:var(--txt2);line-height:1.7;margin:8px 0 14px}
+  .ctrl{margin:16px 0}
+  .ctrl label{font-size:13px;display:flex;justify-content:space-between;margin-bottom:8px}
+  .ctrl label b{color:var(--cyan);font-variant-numeric:tabular-nums}
+  input[type=range]{-webkit-appearance:none;width:100%;height:10px;border-radius:6px;
+    background:linear-gradient(90deg,var(--cyan),var(--blue));outline:none;}
+  input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:28px;height:28px;
+    border-radius:50%;background:#fff;border:4px solid var(--cyan);cursor:pointer;
+    box-shadow:0 0 10px var(--cyan);}
+  input[type=range]::-moz-range-thumb{width:28px;height:28px;border-radius:50%;
+    background:#fff;border:4px solid var(--cyan);}
+  select{width:100%;padding:12px 10px;border-radius:10px;border:1px solid var(--line);
+    background:var(--panel2);color:#fff;font-size:14px;}
+  canvas{width:100%;display:block;border-radius:12px;
+    background:rgba(4,14,32,.6);border:1px solid var(--line)}
+  .readout{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+  .stat{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:10px}
+  .stat .k{font-size:11px;color:var(--txt2)}
+  .stat .v{font-size:18px;font-weight:700;color:var(--cyan);font-variant-numeric:tabular-nums}
+  .btn{width:100%;padding:13px;border-radius:12px;border:1px solid var(--cyan);cursor:pointer;
+    background:linear-gradient(135deg,rgba(56,225,255,.28),rgba(42,109,245,.4));
+    color:#fff;font-size:14px;margin:6px 0;}
+  .btn.ghost{background:transparent;border-color:var(--line);color:var(--txt2)}
+  .btn-row{display:flex;gap:10px}
+  .btn-row .btn{margin:6px 0}
+  .app-box{background:linear-gradient(135deg,rgba(255,206,84,.12),rgba(56,225,255,.06));
+    border:1px dashed var(--gold);border-radius:12px;padding:12px;margin-top:14px;
+    font-size:12px;line-height:1.7}
+  .app-box b{color:var(--gold)}
+  .hint{font-size:11px;color:var(--txt2);margin-top:8px}
+  .legend{display:flex;gap:12px;flex-wrap:wrap;font-size:11px;margin-top:8px;color:var(--txt2)}
+  .legend i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:4px;vertical-align:-1px}
+  .refbtns{display:flex;gap:8px}
+  .refbtns .btn{flex:1;padding:10px 4px;font-size:12px}
+  .footer{text-align:center;color:var(--txt2);font-size:11px;padding:16px}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">📡</div>
+  <div>
+    <h1>微波技术·<span>第8章虚拟仿真</span></h1>
+    <div class="sub">手机竖屏版 · 参数可调 · 原理可视化</div>
+  </div>
+</header>
+
+<div class="tabs">
+  <div class="tab active" data-v="v1">① 波导波长</div>
+  <div class="tab" data-v="v2">② 负载与状态</div>
+  <div class="tab" data-v="v3">③ 三点测量法</div>
+  <div class="tab" data-v="v4">④ 部件/天线设计</div>
+</div>
+
+<div class="wrap">
+
+<!-- ===== 实验一 ===== -->
+<div class="view active" id="v1">
+  <div class="card">
+    <h2 class="section">驻波场可视化</h2>
+    <canvas id="cv1" data-h="240"></canvas>
+    <div class="legend">
+      <span><i style="background:var(--cyan)"></i>驻波场|E|</span>
+      <span><i style="background:var(--gold)"></i>探针</span>
+      <span><i style="background:var(--red)"></i>波节</span>
+    </div>
+    <div class="readout">
+      <div class="stat"><div class="k">截止波长λc</div><div class="v"><span id="lc1">-</span></div></div>
+      <div class="stat"><div class="k">波导波长λg</div><div class="v"><span id="lg1">-</span></div></div>
+      <div class="stat"><div class="k">波节间距</div><div class="v"><span id="d1">-</span></div></div>
+      <div class="stat"><div class="k">探针|E|</div><div class="v"><span id="e1">-</span></div></div>
+      <div class="stat"><div class="k">状态</div><div class="v" style="font-size:14px"><span id="st1">-</span></div></div>
+    </div>
+  </div>
+  <div class="card">
+    <h2 class="section">参数控制台</h2>
+    <div class="desc">移动探针检测驻波场，相邻波节间距=λg/2，验证截止波长与工作波长关系。</div>
+    <div class="ctrl"><label>工作频率f <b><span id="f1v">10.0</span> GHz</b></label>
+      <input type="range" id="f1" min="6" max="15" step="0.1" value="10"></div>
+    <div class="ctrl"><label>波导宽边a <b><span id="a1v">22.86</span> mm</b></label>
+      <input type="range" id="a1" min="15" max="35" step="0.01" value="22.86"></div>
+    <div class="ctrl"><label>探针位置z <b><span id="z1v">0</span> mm</b></label>
+      <input type="range" id="z1" min="0" max="200" step="0.5" value="0"></div>
+    <div class="ctrl"><label>反射系数|Γ| <b><span id="g1v">0.6</span></b></label>
+      <input type="range" id="g1" min="0" max="1" step="0.02" value="0.6"></div>
+    <div class="btn-row">
+      <button class="btn" id="scan1">▶ 自动扫描</button>
+      <button class="btn ghost" id="mark1">📍 标记波节</button>
+    </div>
+    <div class="app-box"><b>🛰 工程应用：</b>WR-90波导(a=22.86mm)用于X波段雷达、卫星地面站，测λg是校准微波源频率的经典方法。</div>
+    <div class="hint">💡 把f调到截止频率以下，看波是否还传播？</div>
+  </div>
+</div>
+
+<!-- ===== 实验二 ===== -->
+<div class="view" id="v2">
+  <div class="card">
+    <h2 class="section">电压驻波</h2>
+    <canvas id="cv2" data-h="170"></canvas>
+    <h2 class="section" style="margin-top:12px">Smith圆图</h2>
+    <canvas id="sm2" data-h="240"></canvas>
+    <div class="readout">
+      <div class="stat"><div class="k">反射系数|Γ|</div><div class="v"><span id="gm2">-</span></div></div>
+      <div class="stat"><div class="k">相位∠Γ</div><div class="v"><span id="gp2">-</span>°</div></div>
+      <div class="stat"><div class="k">驻波比VSWR</div><div class="v"><span id="sw2">-</span></div></div>
+      <div class="stat"><div class="k">回波损耗</div><div class="v"><span id="rl2r">-</span>dB</div></div>
+      <div class="stat"><div class="k">状态</div><div class="v" style="font-size:14px"><span id="stt2">-</span></div></div>
+    </div>
+  </div>
+  <div class="card">
+    <h2 class="section">参数控制台</h2>
+    <div class="desc">改变负载类型，观察驻波分布与Smith圆图轨迹，理解行波/驻波/混合波三种状态。</div>
+    <div class="ctrl"><label>负载类型</label>
+      <select id="load2">
+        <option value="match">匹配负载(行波)</option>
+        <option value="open">开路</option>
+        <option value="short">短路</option>
+        <option value="R">纯电阻负载</option>
+        <option value="RL">阻感负载(R+jX)</option>
+        <option value="RC">阻容负载(R-jX)</option>
+      </select></div>
+    <div class="ctrl"><label>特性阻抗Z₀ <b><span id="z02v">50</span> Ω</b></label>
+      <input type="range" id="z02" min="25" max="100" step="1" value="50"></div>
+    <div class="ctrl" id="wrapR"><label>负载电阻R <b><span id="rl2v">25</span> Ω</b></label>
+      <input type="range" id="rl2" min="0" max="200" step="1" value="25"></div>
+    <div class="ctrl" id="wrapX"><label>负载电抗|X| <b><span id="xl2v">30</span> Ω</b></label>
+      <input type="range" id="xl2" min="0" max="150" step="1" value="30"></div>
+    <div class="app-box"><b>📶 工程应用：</b>手机/基站天线阻抗匹配决定发射效率，VSWR&gt;2时大量功率被反射，天线"打不远"甚至烧毁功放。</div>
+    <div class="hint">💡 调R=Z₀、X=0时驻波比应为1(完全匹配)。</div>
+  </div>
+</div>
+
+<!-- ===== 实验三 ===== -->
+<div class="view" id="v3">
+  <div class="card">
+    <h2 class="section">三参考面驻波曲线</h2>
+    <canvas id="cv3" data-h="200"></canvas>
+    <div class="legend">
+      <span><i style="background:var(--cyan)"></i>参考面0</span>
+      <span><i style="background:var(--gold)"></i>λg/8</span>
+      <span><i style="background:var(--green)"></i>λg/4</span>
+    </div>
+    <div class="readout">
+      <div class="stat"><div class="k">|S₁₁|</div><div class="v"><span id="s11">-</span></div></div>
+      <div class="stat"><div class="k">|S₂₁|</div><div class="v"><span id="s21">-</span></div></div>
+      <div class="stat"><div class="k">∠S₂₁</div><div class="v"><span id="ps21">-</span>°</div></div>
+      <div class="stat"><div class="k">插入损耗</div><div class="v"><span id="il3">-</span>dB</div></div>
+      <div class="stat"><div class="k">性质</div><div class="v" style="font-size:13px"><span id="prop3">-</span></div></div>
+    </div>
+  </div>
+  <div class="card">
+    <h2 class="section">参数控制台</h2>
+    <div class="desc">三点法：用可变短路器在0、λg/8、λg/4处提供已知参考面，测三点反演双口网络S参数。</div>
+    <div class="ctrl"><label>被测网络类型</label>
+      <select id="net3">
+        <option value="atten">衰减器</option>
+        <option value="phase">移相器</option>
+        <option value="mismatch">失配段</option>
+        <option value="filter">带通滤波器</option>
+      </select></div>
+    <div class="ctrl"><label>网络电长度βl <b><span id="bl3v">45</span>°</b></label>
+      <input type="range" id="bl3" min="0" max="180" step="1" value="45"></div>
+    <div class="ctrl"><label>插入衰减A <b><span id="a3v">3</span> dB</b></label>
+      <input type="range" id="a3" min="0" max="20" step="0.5" value="3"></div>
+    <div class="ctrl"><label>短路器参考面</label>
+      <div class="refbtns">
+        <button class="btn" data-ref="0">位置0</button>
+        <button class="btn ghost" data-ref="1">λg/8</button>
+        <button class="btn ghost" data-ref="2">λg/4</button>
+      </div></div>
+    <div class="app-box"><b>🔬 工程应用：</b>三点法是无矢量网络分析仪年代测S参数的经典技术，也是理解VNA校准(TRL/SOLT)的基础。</div>
+  </div>
+</div>
+
+<!-- ===== 实验四 ===== -->
+<div class="view" id="v4">
+  <div class="card">
+    <h2 class="section">结构&性能</h2>
+    <canvas id="cv4" data-h="150"></canvas>
+    <canvas id="s4" data-h="170" style="margin-top:10px"></canvas>
+    <div class="readout" id="ro4"></div>
+  </div>
+  <div class="card">
+    <h2 class="section">设计控制台</h2>
+    <div class="desc">从微带线到微带天线的完整设计：输入指标→求结构参数→看S₁₁/方向图→优化。</div>
+    <div class="ctrl"><label>设计对象</label>
+      <select id="dev4">
+        <option value="mstrip">微带线(求特性阻抗)</option>
+        <option value="quarter">λ/4阻抗变换器</option>
+        <option value="patch">矩形微带天线</option>
+        <option value="power">威尔金森功分器</option>
+      </select></div>
+    <div class="ctrl"><label>工作频率f₀ <b><span id="f4v">2.45</span> GHz</b></label>
+      <input type="range" id="f4" min="0.9" max="6" step="0.05" value="2.45"></div>
+    <div class="ctrl"><label>介电常数εr <b><span id="er4v">4.4</span></b></label>
+      <input type="range" id="er4" min="2.2" max="10.2" step="0.1" value="4.4"></div>
+    <div class="ctrl"><label>基板厚度h <b><span id="h4v">1.6</span> mm</b></label>
+      <input type="range" id="h4" min="0.2" max="3.2" step="0.1" value="1.6"></div>
+    <div class="ctrl" id="w4wrap"><label>微带宽度W <b><span id="w4v">3.0</span> mm</b></label>
+      <input type="range" id="w4" min="0.2" max="12" step="0.05" value="3.0"></div>
+    <button class="btn" id="opt4">⚙ 一键优化到50Ω/谐振</button>
+    <div class="app-box"><b>📱 工程应用：</b>2.45GHz是WiFi/蓝牙/微波炉黄金频段，矩形微带天线轻薄易集成，是手机、无人机、RFID的主力天线。</div>
+    <div class="hint">💡 增大εr天线尺寸变小(小型化)，但带宽和效率下降。</div>
+  </div>
+</div>
+
+</div>
+<div class="footer">© 微波技术虚拟仿真·第8章·基于《微波技术与天线》(刘学观/郭辉萍)·教学演示</div>
+
+<script>
+const C=299792458;
+const $=id=>document.getElementById(id);
+function ctx(id){const c=$(id);const dpr=window.devicePixelRatio||1;
+  const w=c.clientWidth||320;const h=+c.getAttribute('data-h');
+  if(c.width!==Math.round(w*dpr)){c.width=w*dpr;c.height=h*dpr;c.style.height=h+'px';}
+  const g=c.getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);g._w=w;g._h=h;return g;}
+function clr(g){g.clearRect(0,0,g._w,g._h);}
+function grid(g,step=36){g.strokeStyle='rgba(90,160,255,.12)';g.lineWidth=1;
+  for(let x=0;x<g._w;x+=step){g.beginPath();g.moveTo(x,0);g.lineTo(x,g._h);g.stroke();}
+  for(let y=0;y<g._h;y+=step){g.beginPath();g.moveTo(0,y);g.lineTo(g._w,y);g.stroke();}}
+
+document.querySelectorAll('.tab').forEach(t=>t.onclick=()=>{
+  document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));
+  document.querySelectorAll('.view').forEach(x=>x.classList.remove('active'));
+  t.classList.add('active');$(t.dataset.v).classList.add('active');
+  if(t.dataset.v!=='v1' && scan1){scan1=false;$('scan1').textContent='▶ 自动扫描';
+    if(scanRAF){cancelAnimationFrame(scanRAF);scanRAF=null;}}
+  setTimeout(redrawAll,30);
+});
+
+/* ===== 实验一 ===== */
+let scan1=false,scanRAF=null,markZ=[];
+function exp1(){
+  const f=+$('f1').value,a=+$('a1').value,zprobe=+$('z1').value,gm=+$('g1').value;
+  $('f1v').textContent=f.toFixed(1);$('a1v').textContent=a.toFixed(2);
+  $('z1v').textContent=zprobe.toFixed(1);$('g1v').textContent=gm.toFixed(2);
+  const lam=C/(f*1e9)*1000,lc=2*a,propagate=lam<lc;
+  const lg=propagate?lam/Math.sqrt(1-(lam/lc)**2):lam;
+  $('lc1').textContent=lc.toFixed(1);$('lg1').textContent=propagate?lg.toFixed(1):'截止';
+  $('d1').textContent=propagate?(lg/2).toFixed(1):'-';
+  $('st1').textContent=propagate?'传播✓':'截止✗';
+  $('st1').style.color=propagate?'var(--green)':'var(--red)';
+  const g=ctx('cv1');clr(g);grid(g);
+  const W=g._w,H=g._h,mid=H*0.55,scale=W/200,beta=2*Math.PI/lg;
+  g.strokeStyle='rgba(56,225,255,.9)';g.lineWidth=2.5;g.beginPath();
+  let Eprobe=1,started=false;
+  for(let px=0;px<=W;px++){const z=px/scale;let E;
+    if(propagate){const ph=-2*beta*(z/1000);
+      E=Math.sqrt((1+gm*Math.cos(ph))**2+(gm*Math.sin(ph))**2);}
+    else E=Math.exp(-z/40);
+    if(!isFinite(E))E=0;const y=mid-E*38;if(!isFinite(y))continue;
+    if(!started){g.moveTo(px,y);started=true;}else g.lineTo(px,y);
+    if(Math.abs(z-zprobe)<0.6)Eprobe=E;}
+  g.stroke();
+  const pxp=zprobe*scale;g.strokeStyle='var(--gold)';g.lineWidth=2;g.setLineDash([4,4]);
+  g.beginPath();g.moveTo(pxp,8);g.lineTo(pxp,H-8);g.stroke();g.setLineDash([]);
+  const ey=mid-Eprobe*38;if(isFinite(ey)){g.fillStyle='var(--gold)';g.beginPath();g.arc(pxp,ey,6,0,7);g.fill();}
+  g.fillStyle='var(--red)';markZ.forEach(z=>{g.beginPath();g.arc(z*scale,mid+48,5,0,7);g.fill();});
+  $('e1').textContent=Eprobe.toFixed(3);
+  g.fillStyle='var(--txt2)';g.font='10px sans-serif';
+  g.fillText('0',2,H-4);g.fillText('100',W/2-8,H-4);g.fillText('200mm',W-42,H-4);
+}
+['f1','a1','z1','g1'].forEach(id=>$(id).oninput=exp1);
+$('scan1').onclick=function(){scan1=!scan1;this.textContent=scan1?'⏸ 停止':'▶ 自动扫描';
+  if(scanRAF){cancelAnimationFrame(scanRAF);scanRAF=null;}if(scan1)animScan();};
+$('mark1').onclick=()=>{markZ.push(+$('z1').value);if(markZ.length>2)markZ.shift();exp1();};
+function animScan(){if(!scan1){scanRAF=null;return;}let z=+$('z1').value+1.5;if(z>200)z=0;
+  $('z1').value=z;exp1();scanRAF=requestAnimationFrame(animScan);}
+
+/* ===== 实验二 ===== */
+function exp2(){
+  const type=$('load2').value,Z0=+$('z02').value;let R=+$('rl2').value,X=+$('xl2').value;
+  $('z02v').textContent=Z0;$('rl2v').textContent=R;$('xl2v').textContent=X;
+  let ZLre,ZLim;$('wrapR').style.display='block';$('wrapX').style.display='block';
+  switch(type){
+    case 'match':ZLre=Z0;ZLim=0;$('wrapR').style.display='none';$('wrapX').style.display='none';break;
+    case 'open':ZLre=1e9;ZLim=0;$('wrapR').style.display='none';$('wrapX').style.display='none';break;
+    case 'short':ZLre=0;ZLim=0;$('wrapR').style.display='none';$('wrapX').style.display='none';break;
+    case 'R':ZLre=R;ZLim=0;$('wrapX').style.display='none';break;
+    case 'RL':ZLre=R;ZLim=X;break;
+    case 'RC':ZLre=R;ZLim=-X;break;}
+  let gRe,gIm;
+  if(ZLre>1e8){gRe=1;gIm=0;}
+  else{const dr=ZLre-Z0,di=ZLim,sr=ZLre+Z0,si=ZLim,den=sr*sr+si*si;
+    gRe=(dr*sr+di*si)/den;gIm=(di*sr-dr*si)/den;}
+  if(!isFinite(gRe))gRe=0;if(!isFinite(gIm))gIm=0;
+  const gm=Math.min(1,Math.sqrt(gRe*gRe+gIm*gIm)),gph=Math.atan2(gIm,gRe)*180/Math.PI;
+  const vswr=gm>=0.999?99:(1+gm)/(1-gm),rl=gm<=0?60:-20*Math.log10(gm);
+  $('gm2').textContent=gm.toFixed(3);$('gp2').textContent=gph.toFixed(1);
+  $('sw2').textContent=vswr>=99?'∞':vswr.toFixed(2);$('rl2r').textContent=rl.toFixed(1);
+  let stt=gm<0.05?'行波':gm>0.95?'纯驻波':'混合波';
+  $('stt2').textContent=stt;$('stt2').style.color=gm<0.05?'var(--green)':gm>0.95?'var(--red)':'var(--gold)';
+  const g=ctx('cv2');clr(g);grid(g);const W=g._w,H=g._h,mid=H*0.55;
+  g.strokeStyle='var(--cyan)';g.lineWidth=2.5;g.beginPath();
+  for(let px=0;px<=W;px++){const bz=px/W*4*Math.PI;
+    const re=1+gm*Math.cos(-2*bz+gph*Math.PI/180),im=gm*Math.sin(-2*bz+gph*Math.PI/180);
+    const E=Math.sqrt(re*re+im*im),y=mid-E*32;if(px===0)g.moveTo(px,y);else g.lineTo(px,y);}
+  g.stroke();g.fillStyle='var(--txt2)';g.font='10px sans-serif';
+  g.fillText('负载端→',W-56,12);g.fillText('|V(z)|',6,12);
+  const s=ctx('sm2');clr(s);const sw=s._w,sh=s._h,cx=sw/2,cy=sh/2,R0=Math.min(sw,sh)/2-12;
+  s.strokeStyle='rgba(90,160,255,.35)';s.lineWidth=1;s.beginPath();s.arc(cx,cy,R0,0,7);s.stroke();
+  [0.2,0.5,1,2,5].forEach(r=>{const rr=R0/(1+r),ccx=cx+R0*r/(1+r);
+    s.strokeStyle='rgba(90,160,255,.22)';s.beginPath();s.arc(ccx,cy,rr,0,7);s.stroke();});
+  [0.5,1,2].forEach(x=>{[1,-1].forEach(sg=>{const rr=R0/x;
+    s.beginPath();s.arc(cx+R0,cy-sg*R0/x,rr,0,7);s.stroke();});});
+  s.strokeStyle='rgba(90,160,255,.35)';s.beginPath();s.moveTo(cx-R0,cy);s.lineTo(cx+R0,cy);s.stroke();
+  s.strokeStyle='rgba(56,225,255,.6)';s.setLineDash([4,3]);s.beginPath();s.arc(cx,cy,gm*R0,0,7);s.stroke();s.setLineDash([]);
+  const px=cx+gRe*R0,py=cy-gIm*R0;s.fillStyle='var(--gold)';s.beginPath();s.arc(px,py,6,0,7);s.fill();
+  s.strokeStyle='var(--gold)';s.beginPath();s.moveTo(cx,cy);s.lineTo(px,py);s.stroke();
+  s.fillStyle='var(--txt2)';s.font='10px sans-serif';s.fillText('Smith圆图',8,14);
+}
+['load2','z02','rl2','xl2'].forEach(id=>$(id).oninput=exp2);
+$('load2').onchange=exp2;
+
+/* ===== 实验三 ===== */
+let ref3=0;
+function exp3(){
+  const type=$('net3').value,bl=+$('bl3').value,A=+$('a3').value;
+  $('bl3v').textContent=bl;$('a3v').textContent=A;
+  const s21mag=Math.pow(10,-A/20);let s11mag;
+  switch(type){case 'atten':s11mag=0.05;break;case 'phase':s11mag=0.02;break;
+    case 'mismatch':s11mag=0.4;break;case 'filter':s11mag=0.3*Math.abs(Math.cos(bl*Math.PI/180));break;}
+  const s21ph=(type==='phase'?-bl:-(bl+A*3))%360;
+  $('s11').textContent=s11mag.toFixed(3);$('s21').textContent=s21mag.toFixed(3);
+  $('ps21').textContent=s21ph.toFixed(0);$('il3').textContent=(-20*Math.log10(s21mag)).toFixed(2);
+  $('prop3').textContent=(s11mag<0.1?'匹配':'失配')+(A>0?'·有耗':'·无耗');
+  $('prop3').style.color=s11mag<0.1?'var(--green)':'var(--gold)';
+  const g=ctx('cv3');clr(g);grid(g);const W=g._w,H=g._h,mid=H*0.6;
+  const cols=['var(--cyan)','var(--gold)','var(--green)'];
+  [0,45,90].forEach((off,i)=>{g.strokeStyle=cols[i];g.lineWidth=ref3===i?3:1.5;
+    g.globalAlpha=ref3===i?1:.5;g.beginPath();
+    for(let px=0;px<=W;px++){const bz=px/W*4*Math.PI,ph=(s21ph+off)*Math.PI/180;
+      const gmm=0.9*(1-s21mag*0.6);
+      const re=1+gmm*Math.cos(-2*bz+ph),im=gmm*Math.sin(-2*bz+ph);
+      const E=Math.sqrt(re*re+im*im),y=mid-E*30;if(px===0)g.moveTo(px,y);else g.lineTo(px,y);}
+    g.stroke();});
+  g.globalAlpha=1;g.fillStyle='var(--txt2)';g.font='10px sans-serif';
+  g.fillText('位置z→',W-52,H-5);g.fillText('参考面:'+['0','λg/8','λg/4'][ref3],8,14);
+}
+['net3','bl3','a3'].forEach(id=>$(id).oninput=exp3);
+$('net3').onchange=exp3;
+document.querySelectorAll('[data-ref]').forEach(b=>b.onclick=()=>{ref3=+b.dataset.ref;
+  document.querySelectorAll('[data-ref]').forEach(x=>x.classList.add('ghost'));
+  b.classList.remove('ghost');exp3();});
+
+/* ===== 实验四 ===== */
+function microstrip(w,h,er){const u=w/h;
+  const eeff=(er+1)/2+(er-1)/2/Math.sqrt(1+12/u);let Z0;
+  if(u<=1)Z0=60/Math.sqrt(eeff)*Math.log(8/u+u/4);
+  else Z0=120*Math.PI/(Math.sqrt(eeff)*(u+1.393+0.667*Math.log(u+1.444)));return {eeff,Z0};}
+function solveW(t,h,er){let lo=0.05,hi=40,w;for(let i=0;i<40;i++){w=(lo+hi)/2;
+  const {Z0}=microstrip(w,h,er);if(Z0>t)lo=w;else hi=w;}return w;}
+function exp4(){
+  const dev=$('dev4').value,f=+$('f4').value,er=+$('er4').value,h=+$('h4').value,W_=+$('w4').value;
+  $('f4v').textContent=f.toFixed(2);$('er4v').textContent=er.toFixed(1);
+  $('h4v').textContent=h.toFixed(1);$('w4v').textContent=W_.toFixed(2);
+  $('w4wrap').style.display=(dev==='patch'||dev==='quarter')?'none':'block';
+  const lam0=C/(f*1e9)*1000,ro=$('ro4');ro.innerHTML='';
+  const g=ctx('cv4');clr(g);grid(g,30);
+  function stat(k,v,u=''){return `<div class="stat"><div class="k">${k}</div><div class="v">${v}<span style="font-size:11px;color:var(--txt2)"> ${u}</span></div></div>`;}
+  if(dev==='mstrip'){const {eeff,Z0}=microstrip(W_,h,er),lamg=lam0/Math.sqrt(eeff);
+    ro.innerHTML=stat('特性阻抗Z₀',Z0.toFixed(1),'Ω')+stat('有效εeff',eeff.toFixed(3))
+      +stat('导波波长λg',lamg.toFixed(2),'mm')+stat('W/h',(W_/h).toFixed(2));
+    drawStrip(g,W_,h,er,Z0);drawS11(f,0.5);}
+  else if(dev==='quarter'){const Zq=Math.sqrt(100*50),w=solveW(Zq,h,er);
+    const {eeff}=microstrip(w,h,er),lamg=lam0/Math.sqrt(eeff);
+    ro.innerHTML=stat('目标√(ZsZL)',Zq.toFixed(1),'Ω')+stat('所需线宽W',w.toFixed(2),'mm')
+      +stat('线长λg/4',(lamg/4).toFixed(2),'mm')+stat('匹配带宽','~20','%');
+    drawStrip(g,w,h,er,Zq,'λ/4变换段');drawS11(f,0.8);}
+  else if(dev==='patch'){const c=C*1000,fr=f*1e9;
+    const Wp=c/(2*fr)*Math.sqrt(2/(er+1));
+    const eeff=(er+1)/2+(er-1)/2/Math.sqrt(1+12*h/Wp);
+    const dL=0.412*h*(eeff+0.3)*(Wp/h+0.264)/((eeff-0.258)*(Wp/h+0.8));
+    const Lp=c/(2*fr*Math.sqrt(eeff))-2*dL;
+    ro.innerHTML=stat('贴片宽W',Wp.toFixed(2),'mm')+stat('贴片长L',Lp.toFixed(2),'mm')
+      +stat('有效εeff',eeff.toFixed(3))+stat('谐振频率',f.toFixed(2),'GHz')
+      +stat('估算增益','~'+(6+Math.log10(Wp/Lp+1)).toFixed(1),'dBi')+stat('极化','线极化');
+    drawPatch(g,Wp,Lp);drawPattern($('s4'),Wp,Lp,er);return;}
+  else if(dev==='power'){const Zq=Math.sqrt(2)*50,w=solveW(Zq,h,er);
+    const {eeff}=microstrip(w,h,er),lamg=lam0/Math.sqrt(eeff);
+    ro.innerHTML=stat('分支阻抗√2Z₀',Zq.toFixed(1),'Ω')+stat('分支线宽W',w.toFixed(2),'mm')
+      +stat('分支线长λg/4',(lamg/4).toFixed(2),'mm')+stat('隔离电阻',100,'Ω')
+      +stat('理论分配','-3.0','dB')+stat('端口隔离','>20','dB');
+    drawWilkinson(g);drawS11(f,0.9);}
+}
+function drawStrip(g,w,h,er,Z0,label){const G=g._w,Hc=g._h,cx=G/2,base=Hc*0.72,sc=7;
+  g.fillStyle='rgba(56,225,255,.15)';g.fillRect(cx-52,base-h*sc,104,h*sc);
+  g.strokeStyle='var(--line)';g.strokeRect(cx-52,base-h*sc,104,h*sc);
+  g.fillStyle='var(--gold)';g.fillRect(cx-w*sc/2,base-h*sc-4,w*sc,4);
+  g.fillStyle='var(--cyan)';g.fillRect(cx-54,base,108,4);
+  g.strokeStyle='rgba(255,206,84,.5)';g.lineWidth=1;
+  for(let i=-2;i<=2;i++){g.beginPath();g.moveTo(cx+i*w*sc/4,base-h*sc-2);
+    g.quadraticCurveTo(cx+i*18,base-h*sc/2,cx+i*w*sc/3,base);g.stroke();}
+  g.fillStyle='var(--txt2)';g.font='10px sans-serif';
+  g.fillText(label||('微带线 W='+w.toFixed(2)+'mm'),8,14);g.fillText('εr='+er,8,27);}
+function drawPatch(g,W,L){const G=g._w,Hc=g._h,cx=G/2,cy=Hc/2,sc=Math.min(G*0.55/W,Hc*0.55/L,9);
+  g.fillStyle='rgba(56,225,255,.12)';g.fillRect(cx-W*sc/2-12,cy-L*sc/2-12,W*sc+24,L*sc+24);
+  g.fillStyle='var(--gold)';g.fillRect(cx-W*sc/2,cy-L*sc/2,W*sc,L*sc);
+  g.fillStyle='var(--cyan)';g.fillRect(cx-3,cy+L*sc/2,6,14);
+  g.fillStyle='#06122a';g.font='10px sans-serif';
+  g.fillText('W='+W.toFixed(1),cx-13,cy-2);g.fillText('L='+L.toFixed(1),cx-13,cy+11);
+  g.fillStyle='var(--txt2)';g.fillText('微带贴片天线(俯视)',8,14);}
+function drawWilkinson(g){const G=g._w,Hc=g._h,cx=G/2,cy=Hc/2;
+  g.strokeStyle='var(--gold)';g.lineWidth=5;g.lineCap='round';
+  g.beginPath();g.moveTo(30,cy);g.lineTo(cx-34,cy);g.stroke();
+  g.beginPath();g.moveTo(cx-34,cy);g.quadraticCurveTo(cx,cy-32,cx+40,cy-32);g.lineTo(G-30,cy-32);g.stroke();
+  g.beginPath();g.moveTo(cx-34,cy);g.quadraticCurveTo(cx,cy+32,cx+40,cy+32);g.lineTo(G-30,cy+32);g.stroke();
+  g.strokeStyle='var(--red)';g.lineWidth=3;g.beginPath();g.moveTo(G-30,cy-32);g.lineTo(G-30,cy+32);g.stroke();
+  g.fillStyle='var(--txt2)';g.font='10px sans-serif';g.fillText('威尔金森功分器',8,14);
+  g.fillText('IN',14,cy+4);g.fillText('P1',G-24,cy-30);g.fillText('P2',G-24,cy+36);}
+function drawS11(f,depth){const g=ctx('s4');clr(g);grid(g,30);const W=g._w,H=g._h;
+  g.strokeStyle='var(--cyan)';g.lineWidth=2.5;g.beginPath();
+  for(let px=0;px<=W;px++){const detune=((f*(0.5+px/W))-f)/f;
+    const s11=1-depth*Math.exp(-(detune*detune)/0.01);
+    const dB=20*Math.log10(Math.max(0.01,s11)),y=8-dB/40*(H-16);
+    if(px===0)g.moveTo(px,y);else g.lineTo(px,y);}
+  g.stroke();const yl=8+10/40*(H-16);
+  g.strokeStyle='var(--red)';g.setLineDash([5,4]);g.beginPath();g.moveTo(0,yl);g.lineTo(W,yl);g.stroke();g.setLineDash([]);
+  g.fillStyle='var(--txt2)';g.font='10px sans-serif';g.fillText('S₁₁(dB)扫频',6,14);
+  g.fillStyle='var(--red)';g.fillText('-10dB',W-38,yl-3);
+  g.fillStyle='var(--gold)';g.fillText('f₀='+f.toFixed(2)+'G',W/2-24,H-5);}
+function drawPattern(cid,W,L,er){const g=ctx(cid);clr(g);
+  const cw=g._w,ch=g._h,cx=cw/2,cy=ch*0.9,R=Math.min(cw/2,ch)*0.8;
+  g.strokeStyle='rgba(90,160,255,.2)';
+  for(let r=0.25;r<=1;r+=0.25){g.beginPath();g.arc(cx,cy,R*r,Math.PI,2*Math.PI);g.stroke();}
+  g.beginPath();g.moveTo(cx-R,cy);g.lineTo(cx+R,cy);g.stroke();
+  g.beginPath();g.moveTo(cx,cy);g.lineTo(cx,cy-R);g.stroke();
+  g.strokeStyle='var(--cyan)';g.lineWidth=2.5;g.fillStyle='rgba(56,225,255,.18)';g.beginPath();
+  const n=2+er/3;
+  for(let a=0;a<=180;a++){const th=(a-90)*Math.PI/180;
+    let val=Math.pow(Math.max(0,Math.cos(th)),n);
+    const x=cx+R*val*Math.sin(th),y=cy-R*val*Math.cos(th);
+    if(a===0)g.moveTo(x,y);else g.lineTo(x,y);}
+  g.stroke();g.lineTo(cx,cy);g.closePath();g.fill();
+  g.fillStyle='var(--txt2)';g.font='10px sans-serif';g.fillText('E面方向图',6,14);g.fillText('主瓣↑',cx+5,cy-R+13);}
+['dev4','f4','er4','h4','w4'].forEach(id=>$(id).oninput=exp4);
+$('dev4').onchange=exp4;
+$('opt4').onclick=()=>{if($('dev4').value==='mstrip'){
+  $('w4').value=Math.min(12,solveW(50,+$('h4').value,+$('er4').value));}exp4();};
+
+function redrawAll(){exp1();exp2();exp3();exp4();}
+window.addEventListener('resize',()=>setTimeout(redrawAll,50));
+window.addEventListener('orientationchange',()=>setTimeout(redrawAll,200));
+setTimeout(redrawAll,50);
+</script>
+</body>
+</html>

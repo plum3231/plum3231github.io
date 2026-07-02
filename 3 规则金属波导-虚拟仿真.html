@@ -1,0 +1,458 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>微波技术 第3章 · 规则金属波导虚拟仿真</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html,body{ height:100%; }
+  body {
+    font-family:"Microsoft YaHei","Segoe UI",sans-serif;
+    background:linear-gradient(135deg,#dfeeffff 0%,#eaf4ffff 50%,#f4f9ffff 100%);
+    color:#173a5e; min-height:100vh; padding:18px;
+    -webkit-text-size-adjust:100%;
+  }
+  .header {
+    background:linear-gradient(100deg,#2b6fd6,#4aa3ff);
+    color:#fff; padding:16px 26px; border-radius:16px;
+    box-shadow:0 8px 24px rgba(43,111,214,.28); margin-bottom:16px;
+  }
+  .header h1 { font-size:22px; letter-spacing:1px; }
+  .header p { font-size:13px; opacity:.92; margin-top:4px; }
+  .layout { display:grid; grid-template-columns:320px 1fr; gap:16px; }
+  @media(max-width:960px){ .layout{grid-template-columns:1fr;} }
+  .panel {
+    background:rgba(255,255,255,.85); backdrop-filter:blur(6px);
+    border-radius:16px; padding:18px; box-shadow:0 6px 20px rgba(43,111,214,.12);
+    border:1px solid rgba(74,163,255,.25);
+  }
+  .panel h2 {
+    font-size:15px; color:#2b6fd6; margin-bottom:12px;
+    border-left:4px solid #ffb020; padding-left:8px;
+  }
+  .ctrl { margin-bottom:14px; }
+  .ctrl label { display:block; font-size:13px; margin-bottom:5px; font-weight:600; }
+  .ctrl .val { color:#e8531f; font-weight:700; }
+  input[type=range]{ width:100%; height:6px; border-radius:4px; -webkit-appearance:none;
+    background:linear-gradient(90deg,#4aa3ff,#ffb020); outline:none; }
+  input[type=range]::-webkit-slider-thumb{ -webkit-appearance:none; width:18px; height:18px;
+    border-radius:50%; background:#2b6fd6; border:3px solid #fff; box-shadow:0 2px 6px rgba(0,0,0,.3); cursor:pointer; }
+  select { width:100%; padding:7px; border-radius:8px; border:1px solid #4aa3ff; background:#fff; font-size:13px; color:#173a5e; }
+  .modeGrid { display:grid; grid-template-columns:repeat(3,1fr); gap:6px; }
+  .modeBtn { padding:7px 0; text-align:center; border-radius:8px; cursor:pointer; font-size:13px;
+    background:#eaf2ff; border:1px solid #cfe2ff; transition:.15s; }
+  .modeBtn:hover{ background:#d5e8ff; }
+  .modeBtn.active{ background:linear-gradient(120deg,#2b6fd6,#4aa3ff); color:#fff; box-shadow:0 3px 8px rgba(43,111,214,.4); }
+  .stat { background:#f0f7ff; border-radius:10px; padding:10px 12px; margin-bottom:8px; font-size:13px; }
+  .stat b{ color:#e8531f; }
+  .stat.warn{ background:#fff2f0; border:1px solid #ffb3a8; }
+  .stat.ok{ background:#eefaf0; border:1px solid #9fdcaa; }
+  canvas { width:100%; background:#0d1b2a; border-radius:12px; display:block; }
+  .canvasWrap{ position:relative; margin-bottom:12px; }
+  .tag{ position:absolute; top:10px; left:12px; background:rgba(255,176,32,.9); color:#3a2500;
+    font-size:12px; padding:3px 10px; border-radius:20px; font-weight:700; }
+  .legend{ position:absolute; bottom:10px; right:12px; font-size:11px; color:#cfe2ff; background:rgba(13,27,42,.6); padding:6px 10px; border-radius:8px; }
+  .tabs{ display:flex; gap:8px; margin-bottom:12px; }
+  .tab{ flex:1; text-align:center; padding:8px; border-radius:10px; cursor:pointer; font-size:13px; font-weight:600;
+    background:#eaf2ff; border:1px solid #cfe2ff; }
+  .tab.active{ background:linear-gradient(120deg,#2b6fd6,#4aa3ff); color:#fff; }
+  .appBox{ display:flex; gap:10px; flex-wrap:wrap; margin-top:8px; }
+  .appCard{ flex:1; min-width:130px; background:#f0f7ff; border-radius:10px; padding:10px; font-size:12px; cursor:pointer; border:1px solid #cfe2ff; transition:.15s;}
+  .appCard:hover{ transform:translateY(-2px); box-shadow:0 4px 12px rgba(43,111,214,.2); }
+  .appCard h4{ color:#2b6fd6; font-size:13px; margin-bottom:4px; }
+  .note{ font-size:12px; color:#4a6a8a; line-height:1.6; background:#f7fbff; border-radius:10px; padding:10px; margin-top:10px; }
+  .cbLine{ display:flex; align-items:center; gap:8px; font-size:13px; margin-bottom:8px;}
+
+  /* ===== 手机竖屏「请横屏」提示遮罩 ===== */
+  #rotateTip{
+    display:none; position:fixed; inset:0; z-index:9999;
+    background:linear-gradient(135deg,#2b6fd6,#173a5e);
+    color:#fff; flex-direction:column; align-items:center; justify-content:center;
+    text-align:center; padding:30px;
+  }
+  #rotateTip .phone{
+    width:70px; height:120px; border:5px solid #ffb020; border-radius:14px;
+    margin-bottom:26px; position:relative; animation:rot 2s ease-in-out infinite;
+  }
+  #rotateTip .phone::after{ content:''; position:absolute; bottom:6px; left:50%; transform:translateX(-50%);
+    width:20px; height:4px; background:#ffb020; border-radius:2px; }
+  @keyframes rot{ 0%,40%{transform:rotate(0);} 60%,100%{transform:rotate(-90deg);} }
+  #rotateTip h2{ font-size:22px; margin-bottom:12px; }
+  #rotateTip p{ font-size:15px; opacity:.9; line-height:1.7; max-width:300px; }
+  #rotateTip .arrow{ font-size:40px; margin:16px 0; }
+
+  /* 移动端整体触摸优化：滑块与按钮加大 */
+  @media (pointer:coarse){
+    input[type=range]{ height:10px; }
+    input[type=range]::-webkit-slider-thumb{ width:26px; height:26px; }
+    .tab{ padding:12px 4px; font-size:14px; }
+    .appCard{ padding:14px; font-size:13px; }
+    select{ padding:10px; font-size:14px; }
+    .modeBtn{ padding:12px 0; }
+    .cbLine input{ width:22px; height:22px; }
+  }
+  /* 横屏手机：两栏并排更紧凑 */
+  @media (max-width:960px) and (orientation:landscape){
+    body{ padding:10px; }
+    .header{ padding:10px 16px; margin-bottom:10px; }
+    .header h1{ font-size:17px; }
+    .header p{ font-size:11px; }
+    .layout{ grid-template-columns:290px 1fr; gap:10px; }
+    .panel{ padding:12px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- 竖屏提示遮罩 -->
+<div id="rotateTip">
+  <div class="phone"></div>
+  <h2>请把手机横过来 📱↺</h2>
+  <div class="arrow">⟳</div>
+  <p>本虚拟仿真为宽屏波导场分布图，<br>横屏观看效果最佳，场分布更清晰。<br>旋转手机后将自动进入。</p>
+</div>
+
+<div class="header">
+  <h1>微波技术与天线 · 第3章　规则金属波导 虚拟仿真</h1>
+  <p>可视化导波原理 | 任意调节波导尺寸与频率 | 观察 TE/TM 模式场分布、截止特性与色散关系 | 结合工程应用</p>
+</div>
+
+<div class="layout">
+  <!-- 左侧控制面板 -->
+  <div class="panel">
+    <h2>参数调节区（可试错）</h2>
+
+    <div class="ctrl">
+      <label>波导宽边 a = <span class="val" id="va">22.86</span> mm</label>
+      <input type="range" id="a" min="8" max="60" value="22.86" step="0.01">
+    </div>
+    <div class="ctrl">
+      <label>波导窄边 b = <span class="val" id="vb">10.16</span> mm</label>
+      <input type="range" id="b" min="4" max="40" value="10.16" step="0.01">
+    </div>
+    <div class="ctrl">
+      <label>工作频率 f = <span class="val" id="vf">10.0</span> GHz</label>
+      <input type="range" id="f" min="2" max="40" value="10" step="0.1">
+    </div>
+
+    <h2 style="margin-top:6px;">选择传输模式 TEmn / TMmn</h2>
+    <div class="ctrl">
+      <label>类型</label>
+      <select id="type"><option value="TE">TE 波 (Hz≠0)</option><option value="TM">TM 波 (Ez≠0)</option></select>
+    </div>
+    <div class="ctrl">
+      <label>m（沿宽边a的半波数）= <span class="val" id="vm">1</span></label>
+      <input type="range" id="m" min="0" max="4" value="1" step="1">
+    </div>
+    <div class="ctrl">
+      <label>n（沿窄边b的半波数）= <span class="val" id="vn">0</span></label>
+      <input type="range" id="n" min="0" max="4" value="0" step="1">
+    </div>
+
+    <div class="cbLine">
+      <input type="checkbox" id="anim" checked><label for="anim" style="margin:0;">场随时间动画传播</label>
+    </div>
+
+    <div class="note">
+      提示：标准 X 波段波导 <b>BJ-100 (WR-90)</b> 尺寸为 a=22.86mm, b=10.16mm，主模 TE₁₀ 单模工作频段约 8.2~12.4 GHz。试着拖动看什么时候模式"截止"！
+    </div>
+  </div>
+
+  <!-- 右侧显示区 -->
+  <div class="panel">
+    <div class="tabs">
+      <div class="tab active" data-view="cross">横截面场分布</div>
+      <div class="tab" data-view="side">纵向传播</div>
+      <div class="tab" data-view="disp">色散曲线</div>
+    </div>
+
+    <div class="canvasWrap">
+      <div class="tag" id="tagName">TE₁₀ 模</div>
+      <canvas id="cv" width="760" height="380"></canvas>
+      <div class="legend" id="legend">红:E场　蓝:H场　箭头:场方向</div>
+    </div>
+
+    <!-- 计算结果 -->
+    <div id="stats"></div>
+
+    <h2 style="margin-top:14px;">🔧 工程应用场景（点击加载典型参数）</h2>
+    <div class="appBox">
+      <div class="appCard" data-app="radar">
+        <h4>📡 雷达馈线</h4>X波段WR-90，TE₁₀主模，低损耗大功率传输
+      </div>
+      <div class="appCard" data-app="oven">
+        <h4>🍗 微波炉</h4>2.45GHz，磁控管经波导馈入腔体加热食物
+      </div>
+      <div class="appCard" data-app="sat">
+        <h4>🛰️ 卫星通信</h4>Ku波段14GHz，圆极化，高频窄波导
+      </div>
+      <div class="appCard" data-app="acc">
+        <h4>⚛️ 加速器</h4>S波段2.856GHz，大尺寸波导传输高功率
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const $=id=>document.getElementById(id);
+const cv=$('cv'), ctx=cv.getContext('2d');
+const c=299792458; // m/s
+let view='cross', t=0;
+
+/* ===== 手机竖屏检测：显示/隐藏横屏提示 ===== */
+function checkOrient(){
+  const isMobile = window.matchMedia('(pointer:coarse)').matches || 'ontouchstart' in window;
+  const portrait = window.innerHeight > window.innerWidth;
+  // 仅在触摸设备且竖屏且屏幕较窄时提示
+  if(isMobile && portrait && window.innerWidth < 820){
+    $('rotateTip').style.display='flex';
+  } else {
+    $('rotateTip').style.display='none';
+    resizeCanvas();
+    render();
+  }
+}
+window.addEventListener('resize', checkOrient);
+window.addEventListener('orientationchange', ()=>setTimeout(checkOrient,300));
+
+/* ===== 画布随容器宽度自适应（保持清晰度） ===== */
+function resizeCanvas(){
+  const wrap=cv.parentElement;
+  const cssW=wrap.clientWidth;
+  if(cssW<=0) return;
+  // 横屏用2:1，窄屏用稍高比例
+  const ratio = (window.innerWidth<700 && window.innerWidth>window.innerHeight)?0.55:0.5;
+  const dpr=window.devicePixelRatio||1;
+  cv.style.height=(cssW*ratio)+'px';
+  cv.width=Math.round(cssW*dpr);
+  cv.height=Math.round(cssW*ratio*dpr);
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+  cv._w=cssW; cv._h=cssW*ratio;
+}
+
+// 读取参数
+function P(){
+  return {
+    a:+$('a').value/1000, b:+$('b').value/1000,
+    f:+$('f').value*1e9, type:$('type').value,
+    m:+$('m').value, n:+$('n').value, anim:$('anim').checked
+  };
+}
+// 计算物理量
+function calc(p){
+  const {a,b,f,m,n,type}=p;
+  const kc = Math.sqrt((m*Math.PI/a)**2 + (n*Math.PI/b)**2);
+  const fc = kc*c/(2*Math.PI);
+  const lamc = (kc>0)? 2*Math.PI/kc : Infinity;
+  const lam0 = c/f;
+  const k0 = 2*Math.PI/lam0;
+  let beta=0, lamg=Infinity, vp=Infinity, vg=0, Zw=0;
+  if(f>fc && kc>0){
+    beta = Math.sqrt(k0*k0 - kc*kc);
+    lamg = 2*Math.PI/beta;
+    vp = 2*Math.PI*f/beta;
+    vg = c*c/vp;
+    const eta=377;
+    Zw = (type==='TE')? eta*k0/beta : eta*beta/k0;
+  }
+  return {kc,fc,lamc,lam0,beta,lamg,vp,vg,Zw,canProp:f>fc&&kc>0,fc_GHz:fc/1e9};
+}
+function valid(p){
+  if(p.type==='TE'){ if(p.m===0&&p.n===0) return "TE₀₀ 不存在（无场）"; }
+  else { if(p.m===0||p.n===0) return "TM 波要求 m≥1 且 n≥1"; }
+  return null;
+}
+function sub(x){const map={0:'₀',1:'₁',2:'₂',3:'₃',4:'₄'};return map[x];}
+
+// ===== 绘图（用 cv._w / cv._h 作为逻辑尺寸） =====
+function drawCross(p,r){
+  const W=cv._w,H=cv._h;
+  ctx.fillStyle='#0d1b2a'; ctx.fillRect(0,0,W,H);
+  const err=valid(p);
+  const pad=Math.max(40,W*0.08), gw=W-2*pad, gh=H-2*pad;
+  ctx.strokeStyle='#7fbfff'; ctx.lineWidth=4;
+  ctx.strokeRect(pad,pad,gw,gh);
+  ctx.fillStyle='#9fc6ff'; ctx.font='13px sans-serif';
+  ctx.fillText('a (宽边 x→)',pad+gw/2-40,pad+gh+30);
+  ctx.save();ctx.translate(pad-30,pad+gh/2);ctx.rotate(-Math.PI/2);ctx.fillText('b (窄边 y→)',-30,0);ctx.restore();
+  if(err){ ctx.fillStyle='#ff8f7a'; ctx.font='16px sans-serif'; ctx.fillText('⚠ '+err,pad+20,H/2); return;}
+
+  const {m,n,type}=p;
+  const cph = p.anim? Math.cos(t):1;
+  const N=26;
+  for(let i=0;i<N;i++)for(let j=0;j<N;j++){
+    const fx=(i+0.5)/N, fy=(j+0.5)/N;
+    const px=pad+fx*gw, py=pad+fy*gh;
+    let val;
+    if(type==='TE') val=Math.cos(m*Math.PI*fx)*Math.cos(n*Math.PI*fy)*cph;
+    else            val=Math.sin(m*Math.PI*fx)*Math.sin(n*Math.PI*fy)*cph;
+    const inten=Math.abs(val);
+    if(inten<0.03) continue;
+    const col = type==='TM'
+        ? `rgba(232,${80+val*40},30,${inten*0.85})`
+        : `rgba(60,${120+val*40},255,${inten*0.85})`;
+    ctx.fillStyle=col;
+    const rad=3+inten*6;
+    ctx.beginPath();ctx.arc(px,py,rad,0,7);ctx.fill();
+  }
+  if(type==='TE'&&m===1&&n===0){
+    ctx.strokeStyle='rgba(255,80,60,.85)';ctx.lineWidth=2;
+    for(let i=1;i<8;i++){
+      const fx=i/8, px=pad+fx*gw;
+      const amp=Math.sin(Math.PI*fx)*cph;
+      ctx.beginPath();ctx.moveTo(px,pad+8);ctx.lineTo(px,pad+gh-8);ctx.stroke();
+      const dir=amp>=0?1:-1;
+      ctx.fillStyle='rgba(255,80,60,.9)';
+      ctx.beginPath();ctx.moveTo(px,pad+gh/2-6*dir);ctx.lineTo(px-4,pad+gh/2+4*dir);ctx.lineTo(px+4,pad+gh/2+4*dir);ctx.fill();
+    }
+    ctx.fillStyle='#ffd27f';ctx.font='11px sans-serif';
+    ctx.fillText('E场竖直红线中央最强、两壁为零 — TE₁₀主模特征',pad+6,pad-8);
+  } else {
+    ctx.fillStyle='#cfe2ff';ctx.font='12px sans-serif';
+    ctx.fillText((type==='TE'?'点亮量：Hz (纵向磁场)':'点亮量：Ez (纵向电场)'),pad+6,pad-8);
+  }
+}
+
+function drawSide(p,r){
+  const W=cv._w,H=cv._h;
+  ctx.fillStyle='#0d1b2a';ctx.fillRect(0,0,W,H);
+  const err=valid(p);
+  const pad=Math.max(40,W*0.06), gw=W-2*pad, gh=H-2*pad;
+  ctx.strokeStyle='#7fbfff';ctx.lineWidth=4;ctx.strokeRect(pad,pad,gw,gh);
+  ctx.fillStyle='#9fc6ff';ctx.font='13px sans-serif';
+  ctx.fillText('传播方向 z →',pad+gw/2-30,pad+gh+28);
+  if(err){ctx.fillStyle='#ff8f7a';ctx.font='16px sans-serif';ctx.fillText('⚠ '+err,pad+20,H/2);return;}
+  if(!r.canProp){
+    ctx.fillStyle='#ff8f7a';ctx.font='15px sans-serif';
+    ctx.fillText('✖ 该模式截止！f < fc('+r.fc_GHz.toFixed(2)+'GHz)，场沿z指数衰减',pad+10,H/2-10);
+    ctx.strokeStyle='rgba(255,140,110,.8)';ctx.lineWidth=2;ctx.beginPath();
+    for(let x=0;x<=gw;x++){const y=pad+gh/2 - (gh/3)*Math.exp(-x/(gw*0.18));if(x===0)ctx.moveTo(pad+x,y);else ctx.lineTo(pad+x,y);}
+    ctx.stroke();return;
+  }
+  const {m}=p;
+  const scale=4000;
+  let lg=r.lamg*scale; if(lg<40)lg=40; if(lg>gw)lg=gw*0.9;
+  const kz=2*Math.PI/lg;
+  ctx.strokeStyle='rgba(255,80,60,.9)';ctx.lineWidth=2.5;ctx.beginPath();
+  for(let x=0;x<=gw;x++){
+    const y=pad+gh/2 - (gh/3)*Math.sin(kz*x - (p.anim?t:0));
+    if(x===0)ctx.moveTo(pad+x,y);else ctx.lineTo(pad+x,y);
+  }
+  ctx.stroke();
+  ctx.strokeStyle='#ffd27f';ctx.setLineDash([6,4]);ctx.lineWidth=1.5;
+  ctx.beginPath();ctx.moveTo(pad,pad+gh/2);ctx.lineTo(pad+gw,pad+gh/2);ctx.stroke();ctx.setLineDash([]);
+  ctx.fillStyle='#ffd27f';ctx.font='12px sans-serif';
+  ctx.fillText('← 波导波长 λg='+(r.lamg*1000).toFixed(1)+'mm （>λ₀='+(r.lam0*1000).toFixed(1)+'mm）',pad+8,pad+20);
+  ctx.fillStyle='#7fffb0';
+  ctx.fillText('相速vp='+(r.vp/1e8).toFixed(3)+'×10⁸m/s(>c)　群速vg='+(r.vg/1e8).toFixed(3)+'×10⁸m/s(<c)',pad+8,pad+gh-12);
+}
+
+function drawDisp(p,r){
+  const W=cv._w,H=cv._h;
+  ctx.fillStyle='#0d1b2a';ctx.fillRect(0,0,W,H);
+  const pad=Math.max(45,W*0.07), gw=W-2*pad, gh=H-2*pad;
+  ctx.strokeStyle='#7fbfff';ctx.lineWidth=2;
+  ctx.beginPath();ctx.moveTo(pad,pad);ctx.lineTo(pad,pad+gh);ctx.lineTo(pad+gw,pad+gh);ctx.stroke();
+  ctx.fillStyle='#9fc6ff';ctx.font='12px sans-serif';
+  ctx.fillText('频率 f (GHz) →',pad+gw-100,pad+gh+28);
+  ctx.save();ctx.translate(pad-30,pad+40);ctx.rotate(-Math.PI/2);ctx.fillText('相移常数 β (rad/m)',0,0);ctx.restore();
+  const fmax=40e9;
+  const err=valid(p);
+  const betaMax=2*Math.PI*fmax/c;
+  ctx.strokeStyle='rgba(160,160,160,.6)';ctx.setLineDash([5,5]);
+  ctx.beginPath();ctx.moveTo(pad,pad+gh);ctx.lineTo(pad+gw,pad+gh-gh*0.98);ctx.stroke();ctx.setLineDash([]);
+  ctx.fillStyle='#bbb';ctx.fillText('β=k₀(真空光线)',pad+gw-140,pad+28);
+  if(err){ctx.fillStyle='#ff8f7a';ctx.fillText('⚠ '+err,pad+20,H/2);return;}
+  ctx.strokeStyle=p.type==='TM'?'#ff5a3c':'#4aa3ff';ctx.lineWidth=3;ctx.beginPath();
+  let started=false;
+  for(let px=0;px<=gw;px++){
+    const f=px/gw*fmax; const k0=2*Math.PI*f/c;
+    const b2=k0*k0-r.kc*r.kc;
+    if(b2<=0){started=false;continue;}
+    const beta=Math.sqrt(b2);
+    const y=pad+gh - gh*beta/betaMax;
+    if(!started){ctx.moveTo(pad+px,y);started=true;}else ctx.lineTo(pad+px,y);
+  }
+  ctx.stroke();
+  const fcx=pad+(r.fc/fmax)*gw;
+  if(r.fc<fmax){
+    ctx.strokeStyle='#ffb020';ctx.setLineDash([4,4]);ctx.beginPath();ctx.moveTo(fcx,pad);ctx.lineTo(fcx,pad+gh);ctx.stroke();ctx.setLineDash([]);
+    ctx.fillStyle='#ffb020';ctx.font='12px sans-serif';ctx.fillText('fc='+r.fc_GHz.toFixed(2)+'GHz',fcx+4,pad+16);
+  }
+  if(r.canProp){
+    const wx=pad+(p.f/fmax)*gw, wy=pad+gh-gh*r.beta/betaMax;
+    ctx.fillStyle='#7fffb0';ctx.beginPath();ctx.arc(wx,wy,7,0,7);ctx.fill();
+    ctx.fillText('当前工作点',wx+10,wy);
+  }
+}
+
+function updateStats(p,r){
+  const err=valid(p);
+  const name=p.type+sub(p.m)+sub(p.n);
+  $('tagName').innerHTML=name+' 模';
+  let html='';
+  if(err){ html=`<div class="stat warn"><b>${err}</b>，请调整 m/n。</div>`; $('stats').innerHTML=html; return;}
+  const propBox = r.canProp
+    ? `<div class="stat ok">✔ 该模式可传输（f=${(p.f/1e9).toFixed(1)}GHz &gt; fc=${r.fc_GHz.toFixed(2)}GHz）</div>`
+    : `<div class="stat warn">✖ 截止！f 低于 fc=${r.fc_GHz.toFixed(2)}GHz，场沿z指数衰减，不传输。</div>`;
+  html+=propBox;
+  html+=`<div class="stat">截止波数 <b>kc</b> = ${r.kc.toFixed(2)} rad/m ｜ 截止波长 <b>λc</b> = ${(r.lamc*1000).toFixed(2)} mm</div>`;
+  html+=`<div class="stat">截止频率 <b>fc</b> = ${r.fc_GHz.toFixed(3)} GHz</div>`;
+  if(r.canProp){
+    html+=`<div class="stat">相移常数 <b>β</b> = ${r.beta.toFixed(2)} rad/m ｜ 波导波长 <b>λg</b> = ${(r.lamg*1000).toFixed(2)} mm</div>`;
+    html+=`<div class="stat">相速 <b>vp</b> = ${(r.vp/1e8).toFixed(3)}×10⁸ m/s ｜ 群速 <b>vg</b> = ${(r.vg/1e8).toFixed(3)}×10⁸ m/s ｜ vp·vg=c²</div>`;
+    html+=`<div class="stat">波阻抗 <b>Z${p.type}</b> = ${r.Zw.toFixed(1)} Ω</div>`;
+  }
+  const isTE10 = p.type==='TE'&&p.m===1&&p.n===0;
+  if(isTE10) html+=`<div class="stat ok">★ 这是矩形波导的<b>主模 TE₁₀</b>（截止波长最长=2a），实际工程最常用！</div>`;
+  $('stats').innerHTML=html;
+}
+
+function render(){
+  if(!cv._w) resizeCanvas();
+  const p=P(), r=calc(p);
+  if(view==='cross')drawCross(p,r);
+  else if(view==='side')drawSide(p,r);
+  else drawDisp(p,r);
+  updateStats(p,r);
+}
+
+function loop(){ t+=0.08; if($('anim').checked && $('rotateTip').style.display!=='flex') render(); requestAnimationFrame(loop); }
+
+['a','b','f','m','n'].forEach(id=>{
+  $(id).addEventListener('input',()=>{
+    $('v'+id).textContent = (id==='a'||id==='b')? (+$(id).value).toFixed(2) : (id==='f'? (+$(id).value).toFixed(1) : $(id).value);
+    render();
+  });
+});
+$('type').addEventListener('change',render);
+$('anim').addEventListener('change',render);
+document.querySelectorAll('.tab').forEach(tb=>tb.addEventListener('click',function(){
+  document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));
+  this.classList.add('active'); view=this.dataset.view;
+  $('legend').style.display = view==='cross'?'block':'none';
+  render();
+}));
+
+const apps={
+  radar:{a:22.86,b:10.16,f:10, type:'TE',m:1,n:0},
+  oven :{a:86.36,b:43.18,f:2.45,type:'TE',m:1,n:0},
+  sat  :{a:15.8, b:7.9,  f:14, type:'TE',m:1,n:0},
+  acc  :{a:72.14,b:34.04,f:2.856,type:'TE',m:1,n:0}
+};
+document.querySelectorAll('.appCard').forEach(el=>el.addEventListener('click',function(){
+  const s=apps[this.dataset.app];
+  $('a').max=Math.max(60,s.a); $('b').max=Math.max(40,s.b);
+  $('a').value=s.a;$('b').value=s.b;$('f').value=s.f;$('type').value=s.type;$('m').value=s.m;$('n').value=s.n;
+  $('va').textContent=s.a.toFixed(2);$('vb').textContent=s.b.toFixed(2);$('vf').textContent=s.f.toFixed(1);
+  $('vm').textContent=s.m;$('vn').textContent=s.n;
+  render();
+}));
+
+// 初始化
+window.addEventListener('load',()=>{ checkOrient(); resizeCanvas(); render(); loop(); });
+resizeCanvas(); render(); loop();
+</script>
+</body>
+</html>
